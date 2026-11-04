@@ -1,17 +1,32 @@
+using System.Globalization;
+using System.Text.Json.Serialization;
 using FastEndpoints;
 using FastEndpoints.Security;
 using FastEndpoints.Swagger;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Onboarding.Api.Common;
 using Onboarding.Api.Data;
+using Onboarding.Api.Services;
 using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 QuestPDF.Settings.License = LicenseType.Community;
+ValidatorOptions.Global.LanguageManager.Culture = new CultureInfo("pl");
+
+// Brak domyślnego connection stringa poza środowiskiem Development – w produkcji
+// musi zostać podany jawnie (np. zmienna środowiskowa ConnectionStrings__Default).
+var connectionString = builder.Configuration.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        "Brak konfiguracji bazy danych. Ustaw zmienną środowiskową ConnectionStrings__Default.");
 
 builder.Services.AddDbContext<AppDbContext>(options => options
-    .UseNpgsql(builder.Configuration.GetConnectionString("Default"))
+    .UseNpgsql(connectionString)
     .UseSnakeCaseNamingConvention());
+
+builder.Services.AddSingleton<PasswordService>();
 
 builder.Services
     .AddAuthenticationCookie(validFor: TimeSpan.FromHours(8), options =>
@@ -27,6 +42,7 @@ builder.Services
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
         };
+        options.Events.OnValidatePrincipal = SessionValidator.ValidateAsync;
         options.Events.OnRedirectToAccessDenied = ctx =>
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -54,6 +70,8 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 
+await AdminBootstrapper.EnsureAdminAsync(app.Services, app.Configuration, app.Logger);
+
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
@@ -65,6 +83,7 @@ app.UseFastEndpoints(c =>
     c.Endpoints.RoutePrefix = "api";
     c.Endpoints.ShortNames = true;
     c.Errors.UseProblemDetails();
+    c.Serializer.Options.Converters.Add(new JsonStringEnumConverter());
 });
 
 if (app.Environment.IsDevelopment())

@@ -1,17 +1,19 @@
+# Środowisko deweloperskie. Wartości domyślne służą wyłącznie do pracy lokalnej –
+# można je nadpisać w pliku .env (wzór: .env.example).
 services:
   db:
     image: postgres:17-alpine
     container_name: onboarding-db
     environment:
-      POSTGRES_DB: onboarding
-      POSTGRES_USER: onboarding
-      POSTGRES_PASSWORD: onboarding
+      POSTGRES_DB: ${POSTGRES_DB:-onboarding}
+      POSTGRES_USER: ${POSTGRES_USER:-onboarding}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-onboarding}
     ports:
-      - "5433:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U onboarding -d onboarding"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
