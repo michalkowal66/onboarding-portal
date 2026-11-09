@@ -21,7 +21,7 @@ public class ResetPasswordEndpoint(AppDbContext db, PasswordService passwords) :
 {
     public override void Configure()
     {
-        Post("users/{id}/reset-password");
+        Post("admin/users/{id}/reset-password");
         Roles(Common.Roles.Admin);
         Summary(s => s.Summary = "Nadanie nowego hasła tymczasowego");
     }

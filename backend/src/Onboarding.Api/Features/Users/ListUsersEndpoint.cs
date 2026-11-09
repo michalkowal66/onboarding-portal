@@ -16,7 +16,7 @@ public class ListUsersEndpoint(AppDbContext db) : Endpoint<ListUsersRequest, Lis
 {
     public override void Configure()
     {
-        Get("users");
+        Get("admin/users");
         Roles(Common.Roles.Admin);
         Summary(s => s.Summary = "Lista użytkowników (admin)");
     }

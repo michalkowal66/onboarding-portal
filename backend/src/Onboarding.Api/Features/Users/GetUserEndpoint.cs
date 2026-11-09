@@ -9,7 +9,7 @@ public class GetUserEndpoint(AppDbContext db) : Endpoint<GetUserRequest, UserDto
 {
     public override void Configure()
     {
-        Get("users/{id}");
+        Get("admin/users/{id}");
         Roles(Common.Roles.Admin);
     }
 

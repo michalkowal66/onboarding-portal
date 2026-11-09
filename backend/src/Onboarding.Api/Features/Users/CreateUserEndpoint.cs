@@ -26,7 +26,7 @@ public class CreateUserEndpoint(AppDbContext db, PasswordService passwords) : En
 {
     public override void Configure()
     {
-        Post("users");
+        Post("admin/users");
         Roles(Common.Roles.Admin);
         Summary(s => s.Summary = "Założenie konta (hasło tymczasowe – wymagana zmiana przy pierwszym logowaniu)");
     }

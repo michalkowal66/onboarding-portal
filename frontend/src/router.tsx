@@ -1,5 +1,8 @@
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { CourseEditorPage } from '@/features/admin/courses/CourseEditorPage'
+import { CoursesPage } from '@/features/admin/courses/CoursesPage'
+import { ModuleEditorPage } from '@/features/admin/courses/ModuleEditorPage'
 import { UsersPage } from '@/features/admin/users/UsersPage'
 import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage'
 import { HomeRedirect, RequireAuth, RequireRole } from '@/features/auth/guards'
@@ -27,7 +30,12 @@ export const router = createBrowserRouter([
               },
               {
                 element: <RequireRole role="Admin" />,
-                children: [{ path: '/admin/uzytkownicy', element: <UsersPage /> }],
+                children: [
+                  { path: '/admin/uzytkownicy', element: <UsersPage /> },
+                  { path: '/admin/kursy', element: <CoursesPage /> },
+                  { path: '/admin/kursy/:courseId', element: <CourseEditorPage /> },
+                  { path: '/admin/kursy/:courseId/moduly/:moduleId', element: <ModuleEditorPage /> },
+                ],
               },
             ],
           },

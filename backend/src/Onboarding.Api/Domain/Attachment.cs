@@ -12,8 +12,4 @@ public class Attachment
     public long SizeBytes { get; set; }
     public byte[] Data { get; set; } = [];
     public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
-
-    public static bool IsAllowedContentType(string contentType) =>
-        contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
-        || contentType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase);
 }

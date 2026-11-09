@@ -32,7 +32,7 @@ public class UpdateUserEndpoint(AppDbContext db) : Endpoint<UpdateUserRequest, U
 {
     public override void Configure()
     {
-        Put("users/{id}");
+        Put("admin/users/{id}");
         Roles(Common.Roles.Admin);
         Summary(s => s.Summary = "Edycja danych, roli i aktywności konta");
     }
