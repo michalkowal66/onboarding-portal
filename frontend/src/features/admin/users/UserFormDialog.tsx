@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { WandSparklesIcon } from 'lucide-react'
 import { useEffect } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
+import { useCourses } from '@/api/courses'
 import { type User, type UserRole, roleLabels } from '@/api/types'
 import { useCreateUser, useUpdateUser } from '@/api/users'
 import { TextField } from '@/components/form/TextField'
@@ -13,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { applyApiErrors, generateTemporaryPassword } from '@/lib/forms'
 import { MIN_PASSWORD_LENGTH } from '@/lib/schemas/common'
+import { CourseChecklist } from './CourseChecklist'
 import { type CreateUserValues, createUserSchema, type UpdateUserValues, updateUserSchema } from '@/lib/schemas/users'
 
 type Props = {
@@ -26,7 +28,7 @@ type Props = {
 export function UserFormDialog({ open, onOpenChange, user, currentUserId }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
         {user ? (
           <EditUserForm key={user.id} user={user} isSelf={user.id === currentUserId} onDone={() => onOpenChange(false)} />
         ) : (
@@ -58,17 +60,19 @@ function RoleSelect({ value, onChange, invalid, disabled }: { value: UserRole; o
 
 function CreateUserForm({ onDone }: { onDone: () => void }) {
   const createUser = useCreateUser()
+  const courses = useCourses()
   const form = useForm<CreateUserValues>({
     resolver: zodResolver(createUserSchema),
-    defaultValues: { email: '', firstName: '', lastName: '', role: 'Learner', password: '' },
+    defaultValues: { email: '', firstName: '', lastName: '', role: 'Learner', password: '', courseIds: [] },
   })
+  const role = useWatch({ control: form.control, name: 'role' })
 
   useEffect(() => {
     form.setValue('password', generateTemporaryPassword())
   }, [form])
 
   const onSubmit = form.handleSubmit((values) =>
-    createUser.mutate(values, {
+    createUser.mutate({ ...values, courseIds: values.role === 'Learner' ? values.courseIds : [] }, {
       onSuccess: (user) => {
         toast.success(`Utworzono konto ${user.email}.`, {
           description: `Hasło tymczasowe: ${values.password} – przekaż je pracownikowi.`,
@@ -76,7 +80,7 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
         })
         onDone()
       },
-      onError: (error) => applyApiErrors(error, form.setError, ['email', 'firstName', 'lastName', 'role', 'password']),
+      onError: (error) => applyApiErrors(error, form.setError, ['email', 'firstName', 'lastName', 'role', 'password', 'courseIds']),
     }),
   )
 
@@ -125,6 +129,19 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
             <WandSparklesIcon />
           </Button>
         </div>
+        {role === 'Learner' && (
+          <Controller
+            control={form.control}
+            name="courseIds"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel>Przypisane kursy</FieldLabel>
+                <CourseChecklist courses={courses.data} value={field.value} onChange={field.onChange} />
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </Field>
+            )}
+          />
+        )}
       </FieldGroup>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>

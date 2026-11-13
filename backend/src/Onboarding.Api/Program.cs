@@ -77,6 +77,7 @@ app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UsePasswordChangeGate();
 
 app.UseFastEndpoints(c =>
 {

@@ -3,7 +3,7 @@ import { api } from './client'
 import type { User, UserRole } from './types'
 
 export type UserFilters = { search?: string; role?: UserRole }
-export type CreateUserInput = Pick<User, 'email' | 'firstName' | 'lastName' | 'role'> & { password: string }
+export type CreateUserInput = Pick<User, 'email' | 'firstName' | 'lastName' | 'role'> & { password: string; courseIds: number[] }
 export type UpdateUserInput = Pick<User, 'id' | 'email' | 'firstName' | 'lastName' | 'role' | 'isActive'>
 
 export const usersKeys = {
@@ -46,5 +46,36 @@ export function useResetPassword() {
     mutationFn: ({ id, newPassword }: { id: number; newPassword: string }) =>
       api.post<User>(`/admin/users/${id}/reset-password`, { newPassword }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: usersKeys.all }),
+  })
+}
+
+// ---------- Przypisania kursów ----------
+
+export type UserAssignment = {
+  courseId: number
+  title: string
+  isPublished: boolean
+  assigned: boolean
+  assignedAt: string | null
+}
+
+export const assignmentsKey = (userId: number) => ['admin', 'assignments', userId] as const
+
+export const useUserAssignments = (userId: number | undefined) =>
+  useQuery({
+    queryKey: assignmentsKey(userId ?? 0),
+    queryFn: () => api.get<UserAssignment[]>(`/admin/users/${userId}/assignments`),
+    enabled: userId !== undefined,
+  })
+
+export function useSetUserAssignments() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, courseIds }: { userId: number; courseIds: number[] }) =>
+      api.put<UserAssignment[]>(`/admin/users/${userId}/assignments`, { courseIds }),
+    onSuccess: (data, { userId }) => {
+      queryClient.setQueryData(assignmentsKey(userId), data)
+      return queryClient.invalidateQueries({ queryKey: ['admin', 'courses'] })
+    },
   })
 }

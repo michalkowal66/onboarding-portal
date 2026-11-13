@@ -7,6 +7,8 @@ import { UsersPage } from '@/features/admin/users/UsersPage'
 import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage'
 import { HomeRedirect, RequireAuth, RequireRole } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { LearnerCoursePage } from '@/features/learner/LearnerCoursePage'
+import { ModuleViewPage } from '@/features/learner/ModuleViewPage'
 import { MyCoursesPage } from '@/features/learner/MyCoursesPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RouteErrorPage } from '@/pages/RouteErrorPage'
@@ -26,7 +28,11 @@ export const router = createBrowserRouter([
               { index: true, element: <HomeRedirect /> },
               {
                 element: <RequireRole role="Learner" />,
-                children: [{ path: '/moje-kursy', element: <MyCoursesPage /> }],
+                children: [
+                  { path: '/moje-kursy', element: <MyCoursesPage /> },
+                  { path: '/kursy/:courseId', element: <LearnerCoursePage /> },
+                  { path: '/kursy/:courseId/moduly/:moduleId', element: <ModuleViewPage /> },
+                ],
               },
               {
                 element: <RequireRole role="Admin" />,

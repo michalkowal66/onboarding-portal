@@ -15,6 +15,7 @@ import { applyApiErrors } from '@/lib/forms'
 import { type CourseSettingsValues, courseSettingsSchema } from '@/lib/schemas/courses'
 import { CourseSettingsFields } from './CourseSettingsFields'
 import { courseSettingsFieldNames, defaultCourseSettings, toCourseSettingsInput } from './courseSettings'
+import { forms, plural } from '@/lib/plural'
 
 export function CoursesPage() {
   const courses = useCourses()
@@ -72,13 +73,13 @@ export function CoursesPage() {
               </CardHeader>
               <CardContent className="mt-auto flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <LayersIcon className="size-4" /> {course.moduleCount} mod.
+                  <LayersIcon className="size-4" /> {plural(course.moduleCount, forms.module)}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <FileQuestionIcon className="size-4" /> {course.questionCount} pyt.
+                  <FileQuestionIcon className="size-4" /> {plural(course.questionCount, forms.question)}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <UsersIcon className="size-4" /> {course.assignedCount} przypisanych
+                  <UsersIcon className="size-4" /> {plural(course.assignedCount, forms.person)}
                 </span>
               </CardContent>
             </Card>

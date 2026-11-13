@@ -12,6 +12,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ModulesTab } from './ModulesTab'
 import { QuestionsTab } from './QuestionsTab'
 import { SettingsTab } from './SettingsTab'
+import { forms, plural } from '@/lib/plural'
 
 const tabs = ['ustawienia', 'moduly', 'pytania'] as const
 type Tab = (typeof tabs)[number]
@@ -46,7 +47,7 @@ export function CourseEditorPage() {
                   <Badge variant="outline">Szkic – niewidoczny dla kursantów</Badge>
                 )}
                 <span>
-                  {course.data.modules.length} moduł(ów) · {course.data.questions.length} pytań · próg {course.data.course.passThresholdPercent}%
+                  {plural(course.data.modules.length, forms.module)} · {plural(course.data.questions.length, forms.question)} · próg {course.data.course.passThresholdPercent}%
                   {course.data.course.timeLimitMinutes ? ` · ${course.data.course.timeLimitMinutes} min` : ''}
                 </span>
               </span>

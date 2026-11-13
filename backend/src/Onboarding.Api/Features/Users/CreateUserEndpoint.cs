@@ -4,11 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using Onboarding.Api.Common;
 using Onboarding.Api.Data;
 using Onboarding.Api.Domain;
+using Onboarding.Api.Features.Assignments;
 using Onboarding.Api.Services;
 
 namespace Onboarding.Api.Features.Users;
 
-public record CreateUserRequest(string Email, string FirstName, string LastName, UserRole Role, string Password);
+public record CreateUserRequest(string Email, string FirstName, string LastName, UserRole Role, string Password, List<int>? CourseIds = null);
 
 public class CreateUserValidator : Validator<CreateUserRequest>
 {
@@ -47,8 +48,16 @@ public class CreateUserEndpoint(AppDbContext db, PasswordService passwords) : En
         };
         passwords.SetPassword(user, req.Password);
 
+        // Główny proces: założenie konta i od razu przypisanie kursów.
+        var courseIds = req.CourseIds ?? [];
+        var assignmentError = await AssignmentService.ValidateAsync(db, user, courseIds, ct);
+        if (assignmentError is not null) ThrowError(r => r.CourseIds!, assignmentError);
+
         db.Users.Add(user);
         await db.SaveChangesAsync(ct);
+
+        if (courseIds.Count > 0)
+            await AssignmentService.SetAsync(db, user.Id, courseIds, User.GetUserId(), ct);
 
         await Send.CreatedAtAsync<GetUserEndpoint>(new { id = user.Id }, UserDto.From(user), cancellation: ct);
     }

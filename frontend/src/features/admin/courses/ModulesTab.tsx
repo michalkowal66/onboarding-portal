@@ -15,6 +15,7 @@ import { z } from '@/lib/zod'
 import { moduleSchema } from '@/lib/schemas/courses'
 import { ReorderButtons } from './ReorderButtons'
 import { moveId } from './reorder'
+import { forms, plural } from '@/lib/plural'
 
 export function ModulesTab({ courseId, modules }: { courseId: number; modules: ModuleSummary[] }) {
   const reorder = useReorderModules(courseId)
@@ -56,7 +57,7 @@ export function ModulesTab({ courseId, modules }: { courseId: number; modules: M
                 </Link>
                 {module.attachmentCount > 0 && (
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <PaperclipIcon className="size-3" /> {module.attachmentCount} załącznik(ów)
+                    <PaperclipIcon className="size-3" /> {plural(module.attachmentCount, forms.attachment)}
                   </div>
                 )}
               </div>

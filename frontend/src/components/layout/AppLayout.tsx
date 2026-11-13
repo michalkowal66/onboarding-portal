@@ -26,7 +26,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar'
-import { navigation } from './navigation'
+import { isNavItemActive, navigation } from './navigation'
 
 export function AppLayout() {
   return (
@@ -72,7 +72,7 @@ function AppSidebar() {
               {items.map((item) => (
                 <SidebarMenuItem key={item.to}>
                   <SidebarMenuButton
-                    isActive={pathname.startsWith(item.to)}
+                    isActive={isNavItemActive(item, pathname)}
                     render={<NavLink to={item.to} onClick={() => setOpenMobile(false)} />}
                   >
                     <item.icon />

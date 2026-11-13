@@ -12,6 +12,8 @@ namespace Onboarding.Api.Common;
 /// </summary>
 public static class SessionValidator
 {
+    public const string MustChangePasswordItem = "MustChangePassword";
+
     public static async Task ValidateAsync(CookieValidatePrincipalContext ctx)
     {
         var idValue = ctx.Principal?.FindFirstValue(ClaimsExtensions.UserIdClaim);
@@ -24,11 +26,16 @@ public static class SessionValidator
         var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
         var user = await db.Users.AsNoTracking()
             .Where(u => u.Id == userId)
-            .Select(u => new { u.IsActive, u.Role })
+            .Select(u => new { u.IsActive, u.Role, u.MustChangePassword })
             .SingleOrDefaultAsync();
 
         if (user is null || !user.IsActive || !ctx.Principal!.IsInRole(user.Role.ToString()))
+        {
             await RejectAsync(ctx);
+            return;
+        }
+
+        ctx.HttpContext.Items[MustChangePasswordItem] = user.MustChangePassword;
     }
 
     private static async Task RejectAsync(CookieValidatePrincipalContext ctx)
