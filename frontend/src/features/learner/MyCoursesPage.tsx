@@ -5,9 +5,9 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { forms, plural } from '@/lib/plural'
 import { CourseProgress } from './CourseProgress'
 import { CourseStatusBadge } from './CourseStatusBadge'
-import { forms, plural } from '@/lib/plural'
 
 export function MyCoursesPage() {
   const courses = useMyCourses()

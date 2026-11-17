@@ -25,6 +25,9 @@ public class TestAttempt
 
     public List<AttemptAnswer> Answers { get; set; } = [];
 
+    /// <summary>Token współbieżności (kolumna systemowa xmin) – chroni przed podwójnym wysłaniem testu.</summary>
+    public uint Version { get; set; }
+
     public bool IsSubmitted => SubmittedAt is not null;
 }
 

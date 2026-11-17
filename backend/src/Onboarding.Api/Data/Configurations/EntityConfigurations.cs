@@ -96,6 +96,7 @@ public class TestAttemptConfiguration : IEntityTypeConfiguration<TestAttempt>
     public void Configure(EntityTypeBuilder<TestAttempt> b)
     {
         b.Property(x => x.ScorePercent).HasPrecision(5, 2);
+        b.Property(x => x.Version).IsRowVersion();
         b.HasIndex(x => new { x.UserId, x.CourseId });
         // Historia podejść jest dowodem szkolenia – nie kasujemy jej kaskadowo przy usuwaniu kursu/użytkownika.
         b.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);

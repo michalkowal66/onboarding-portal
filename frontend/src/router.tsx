@@ -7,9 +7,12 @@ import { UsersPage } from '@/features/admin/users/UsersPage'
 import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage'
 import { HomeRedirect, RequireAuth, RequireRole } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { HistoryPage } from '@/features/learner/HistoryPage'
 import { LearnerCoursePage } from '@/features/learner/LearnerCoursePage'
 import { ModuleViewPage } from '@/features/learner/ModuleViewPage'
 import { MyCoursesPage } from '@/features/learner/MyCoursesPage'
+import { ResultPage } from '@/features/learner/test/ResultPage'
+import { TestPage } from '@/features/learner/test/TestPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RouteErrorPage } from '@/pages/RouteErrorPage'
 
@@ -32,6 +35,9 @@ export const router = createBrowserRouter([
                   { path: '/moje-kursy', element: <MyCoursesPage /> },
                   { path: '/kursy/:courseId', element: <LearnerCoursePage /> },
                   { path: '/kursy/:courseId/moduly/:moduleId', element: <ModuleViewPage /> },
+                  { path: '/testy/:attemptId', element: <TestPage /> },
+                  { path: '/podejscia/:attemptId/wynik', element: <ResultPage /> },
+                  { path: '/historia', element: <HistoryPage /> },
                 ],
               },
               {

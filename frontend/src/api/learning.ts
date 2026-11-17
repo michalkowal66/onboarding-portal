@@ -17,6 +17,7 @@ export type MyCourse = {
   status: CourseStatus
   attemptCount: number
   bestScorePercent: number | null
+  openAttemptId: string | null
   assignedAt: string
 }
 

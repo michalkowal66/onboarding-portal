@@ -13,9 +13,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from '@/components/ui/skeleton'
 import { applyApiErrors } from '@/lib/forms'
 import { type CourseSettingsValues, courseSettingsSchema } from '@/lib/schemas/courses'
+import { forms, plural } from '@/lib/plural'
 import { CourseSettingsFields } from './CourseSettingsFields'
 import { courseSettingsFieldNames, defaultCourseSettings, toCourseSettingsInput } from './courseSettings'
-import { forms, plural } from '@/lib/plural'
 
 export function CoursesPage() {
   const courses = useCourses()

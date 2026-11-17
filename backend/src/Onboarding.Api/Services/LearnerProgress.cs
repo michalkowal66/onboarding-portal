@@ -19,7 +19,8 @@ public record CourseProgress(
     int CompletedModules,
     int AttemptCount,
     decimal? BestScorePercent,
-    bool Passed)
+    bool Passed,
+    Guid? OpenAttemptId)
 {
     public bool AllModulesCompleted => CompletedModules >= ModuleCount;
 
@@ -75,6 +76,12 @@ public static class LearnerAccess
             })
             .ToDictionaryAsync(x => x.CourseId, ct);
 
+        var open = await db.TestAttempts
+            .Where(a => a.UserId == userId && a.SubmittedAt == null && courseIds.Contains(a.CourseId))
+            .GroupBy(a => a.CourseId)
+            .Select(g => new { CourseId = g.Key, Id = g.OrderByDescending(a => a.StartedAt).Select(a => a.Id).First() })
+            .ToDictionaryAsync(x => x.CourseId, x => x.Id, ct);
+
         return courseIds.ToDictionary(id => id, id =>
         {
             attempts.TryGetValue(id, out var a);
@@ -83,7 +90,8 @@ public static class LearnerAccess
                 completed.GetValueOrDefault(id),
                 a?.Count ?? 0,
                 a?.Best,
-                a?.Passed ?? false);
+                a?.Passed ?? false,
+                open.TryGetValue(id, out var openId) ? openId : null);
         });
     }
 }

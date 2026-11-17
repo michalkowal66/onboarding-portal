@@ -21,6 +21,7 @@ public record MyCourseDto(
     CourseStatus Status,
     int AttemptCount,
     decimal? BestScorePercent,
+    Guid? OpenAttemptId,
     DateTime AssignedAt);
 
 public record MyModuleSummaryDto(int Id, int Order, string Title, bool Completed, bool Locked);
@@ -66,7 +67,7 @@ internal static class LearningQueries
             var p = progress[c.Id];
             return new MyCourseDto(c.Id, c.Title, c.Description, p.ModuleCount, p.CompletedModules, c.QuestionCount,
                 c.TimeLimitMinutes, c.PassThresholdPercent, p.ProgressPercent, p.Status, p.AttemptCount,
-                p.BestScorePercent, c.AssignedAt);
+                p.BestScorePercent, p.OpenAttemptId, c.AssignedAt);
         }).ToList();
     }
 

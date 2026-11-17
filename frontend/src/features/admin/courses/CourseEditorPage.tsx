@@ -9,10 +9,10 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { forms, plural } from '@/lib/plural'
 import { ModulesTab } from './ModulesTab'
 import { QuestionsTab } from './QuestionsTab'
 import { SettingsTab } from './SettingsTab'
-import { forms, plural } from '@/lib/plural'
 
 const tabs = ['ustawienia', 'moduly', 'pytania'] as const
 type Tab = (typeof tabs)[number]

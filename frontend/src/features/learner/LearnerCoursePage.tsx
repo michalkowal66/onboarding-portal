@@ -1,17 +1,20 @@
-import { ArrowLeftIcon, CheckCircle2Icon, CircleIcon, ClockIcon, LockIcon, TrophyIcon } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { ArrowLeftIcon, CheckCircle2Icon, CircleIcon, ClockIcon, LockIcon, PlayIcon, RotateCcwIcon, TrophyIcon } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { toast } from 'sonner'
+import { useAttemptHistory, useStartAttempt } from '@/api/attempts'
 import { ApiError } from '@/api/client'
 import { type MyCourse, type MyModuleSummary, useMyCourse } from '@/api/learning'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { forms, plural } from '@/lib/plural'
 import { CourseProgress } from './CourseProgress'
 import { CourseStatusBadge } from './CourseStatusBadge'
 import { formatPercent } from './courseStatus'
-import { forms, plural } from '@/lib/plural'
 
 export function LearnerCoursePage() {
   const courseId = Number(useParams().courseId)
@@ -96,6 +99,15 @@ function ModuleList({ courseId, modules }: { courseId: number; modules: MyModule
 
 function TestCard({ course }: { course: MyCourse }) {
   const unlocked = course.completedModules >= course.moduleCount
+  const start = useStartAttempt()
+  const navigate = useNavigate()
+  const history = useAttemptHistory(course.id)
+
+  const startTest = () =>
+    start.mutate(course.id, {
+      onSuccess: ({ attemptId }) => navigate(`/testy/${attemptId}`),
+      onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Nie udało się rozpocząć testu.'),
+    })
 
   return (
     <Card className="h-fit">
@@ -113,25 +125,50 @@ function TestCard({ course }: { course: MyCourse }) {
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3 text-sm">
-        {!unlocked ? (
+      <CardContent className="space-y-4 text-sm">
+        {course.status === 'Passed' ? (
+          <p className="flex items-center gap-2 font-medium text-emerald-700">
+            <CheckCircle2Icon className="size-4" />
+            Test zaliczony
+            {course.bestScorePercent !== null && <> z wynikiem {formatPercent(course.bestScorePercent)}</>}
+          </p>
+        ) : !unlocked ? (
           <p className="flex items-start gap-2 text-muted-foreground">
             <LockIcon className="mt-0.5 size-4 shrink-0" />
             Ukończ wszystkie moduły ({course.completedModules}/{course.moduleCount}), aby odblokować test.
           </p>
         ) : (
-          <p className="text-muted-foreground">Materiał ukończony – test jest odblokowany.</p>
+          <>
+            <p className="text-muted-foreground">
+              {course.openAttemptId
+                ? 'Masz rozpoczęte podejście – Twoje odpowiedzi zostały zapisane.'
+                : course.status === 'Failed'
+                  ? `Do zaliczenia potrzebujesz co najmniej ${course.passThresholdPercent}%. Możesz podejść ponownie.`
+                  : 'Materiał ukończony – możesz przystąpić do testu.'}
+            </p>
+            <Button className="w-full" onClick={startTest} disabled={start.isPending}>
+              {course.openAttemptId ? <PlayIcon /> : course.status === 'Failed' ? <RotateCcwIcon /> : <PlayIcon />}
+              {course.openAttemptId ? 'Wróć do testu' : course.status === 'Failed' ? 'Podejdź ponownie' : 'Rozpocznij test'}
+            </Button>
+          </>
         )}
-        {course.attemptCount > 0 && (
-          <p>
-            Podejścia: <strong>{course.attemptCount}</strong>
-            {course.bestScorePercent !== null && (
-              <>
-                {' '}
-                · najlepszy wynik: <strong>{formatPercent(course.bestScorePercent)}</strong>
-              </>
-            )}
-          </p>
+
+        {!!history.data?.length && (
+          <div className="space-y-2 border-t pt-4">
+            <p className="font-medium">Twoje podejścia</p>
+            <ul className="space-y-1">
+              {history.data.map((h) => (
+                <li key={h.id}>
+                  <Link to={`/podejscia/${h.id}/wynik`} className="flex justify-between gap-2 rounded px-1 py-0.5 hover:bg-muted/50">
+                    <span className="text-muted-foreground">{formatDateTime(h.submittedAt)}</span>
+                    <span className={cn('font-medium tabular-nums', h.passed ? 'text-emerald-700' : 'text-red-700')}>
+                      {formatPercent(h.scorePercent)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </CardContent>
     </Card>

@@ -13,9 +13,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { applyApiErrors } from '@/lib/forms'
 import { z } from '@/lib/zod'
 import { moduleSchema } from '@/lib/schemas/courses'
+import { forms, plural } from '@/lib/plural'
 import { ReorderButtons } from './ReorderButtons'
 import { moveId } from './reorder'
-import { forms, plural } from '@/lib/plural'
 
 export function ModulesTab({ courseId, modules }: { courseId: number; modules: ModuleSummary[] }) {
   const reorder = useReorderModules(courseId)

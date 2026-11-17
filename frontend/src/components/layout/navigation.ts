@@ -1,4 +1,4 @@
-import { BookOpenIcon, LibraryIcon, type LucideIcon, UsersIcon } from 'lucide-react'
+import { BookOpenIcon, HistoryIcon, LibraryIcon, type LucideIcon, UsersIcon } from 'lucide-react'
 import type { UserRole } from '@/api/types'
 
 /** `matches` – dodatkowe prefiksy ścieżek, przy których pozycja menu jest aktywna. */
@@ -9,7 +9,10 @@ export const navigation: Record<UserRole, NavItem[]> = {
     { to: '/admin/kursy', label: 'Kursy', icon: LibraryIcon },
     { to: '/admin/uzytkownicy', label: 'Użytkownicy', icon: UsersIcon },
   ],
-  Learner: [{ to: '/moje-kursy', label: 'Moje kursy', icon: BookOpenIcon, matches: ['/kursy/'] }],
+  Learner: [
+    { to: '/moje-kursy', label: 'Moje kursy', icon: BookOpenIcon, matches: ['/kursy/', '/testy/'] },
+    { to: '/historia', label: 'Historia wyników', icon: HistoryIcon, matches: ['/podejscia/'] },
+  ],
 }
 
 export function homePathFor(role: UserRole | undefined) {
