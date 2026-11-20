@@ -12,6 +12,7 @@ import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { forms, plural } from '@/lib/plural'
+import { CertificateButton } from './CertificateButton'
 import { CourseProgress } from './CourseProgress'
 import { CourseStatusBadge } from './CourseStatusBadge'
 import { formatPercent } from './courseStatus'
@@ -102,6 +103,7 @@ function TestCard({ course }: { course: MyCourse }) {
   const start = useStartAttempt()
   const navigate = useNavigate()
   const history = useAttemptHistory(course.id)
+  const passedAttempt = history.data?.find((h) => h.passed)
 
   const startTest = () =>
     start.mutate(course.id, {
@@ -127,11 +129,14 @@ function TestCard({ course }: { course: MyCourse }) {
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         {course.status === 'Passed' ? (
-          <p className="flex items-center gap-2 font-medium text-emerald-700">
-            <CheckCircle2Icon className="size-4" />
-            Test zaliczony
-            {course.bestScorePercent !== null && <> z wynikiem {formatPercent(course.bestScorePercent)}</>}
-          </p>
+          <>
+            <p className="flex items-center gap-2 font-medium text-emerald-700">
+              <CheckCircle2Icon className="size-4" />
+              Test zaliczony
+              {course.bestScorePercent !== null && <> z wynikiem {formatPercent(course.bestScorePercent)}</>}
+            </p>
+            {passedAttempt && <CertificateButton attemptId={passedAttempt.id} className="w-full" />}
+          </>
         ) : !unlocked ? (
           <p className="flex items-start gap-2 text-muted-foreground">
             <LockIcon className="mt-0.5 size-4 shrink-0" />

@@ -13,6 +13,8 @@ using QuestPDF.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 
 QuestPDF.Settings.License = LicenseType.Community;
+// Tylko wbudowany font Lato (z polskimi znakami) – PDF wygląda tak samo na każdym serwerze.
+QuestPDF.Settings.UseSystemFonts = false;
 ValidatorOptions.Global.LanguageManager.Culture = new CultureInfo("pl");
 
 // Brak domyślnego connection stringa poza środowiskiem Development – w produkcji

@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDateTime } from '@/lib/format'
+import { CertificateButton } from './CertificateButton'
 import { formatPercent } from './courseStatus'
 
 export function HistoryPage() {
@@ -35,6 +36,9 @@ export function HistoryPage() {
                 <TableHead className="text-right">Wynik</TableHead>
                 <TableHead className="hidden text-right sm:table-cell">Poprawne</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead className="w-0">
+                  <span className="sr-only">Zaświadczenie</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -61,6 +65,7 @@ export function HistoryPage() {
                       </Badge>
                     )}
                   </TableCell>
+                  <TableCell>{item.passed && <CertificateButton attemptId={item.id} variant="outline" compact />}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

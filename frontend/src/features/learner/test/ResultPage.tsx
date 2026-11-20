@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { CertificateButton } from '../CertificateButton'
 import { formatPercent } from '../courseStatus'
 
 export function ResultPage() {
@@ -54,7 +55,9 @@ export function ResultPage() {
           {!r.passed && (
             <p className="text-sm">Przejrzyj materiał jeszcze raz i podejdź do testu ponownie – liczba podejść nie jest ograniczona.</p>
           )}
+          {r.passed && <p className="text-sm">Gratulacje! Pobierz zaświadczenie potwierdzające ukończenie szkolenia.</p>}
           <div className="flex flex-col justify-center gap-2 pt-2 sm:flex-row">
+            {r.passed && <CertificateButton attemptId={a.id} />}
             {!r.passed && (
               <Button onClick={retry} disabled={start.isPending}>
                 <RotateCcwIcon />

@@ -78,3 +78,6 @@ export function useSubmitAttempt(attemptId: string) {
     },
   })
 }
+
+/** Adres PDF zaświadczenia – serwer zwraca 403, jeśli podejście nie jest zaliczone. */
+export const certificateUrl = (attemptId: string) => `/api/attempts/${attemptId}/certificate`
