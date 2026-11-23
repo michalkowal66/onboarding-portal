@@ -7,6 +7,47 @@ namespace Onboarding.Api.Features.Attempts;
 
 public static class AttemptService
 {
+    /// <summary>Tolerancja na opóźnienia sieci przy wysyłaniu testu po upływie limitu czasu.</summary>
+    public static readonly TimeSpan GracePeriod = TimeSpan.FromSeconds(30);
+
+    public static bool IsPastDeadline(TestAttempt attempt, DateTime now) =>
+        attempt.ExpiresAt is { } expiresAt && now > expiresAt + GracePeriod;
+
+    /// <summary>
+    /// Zamyka podejścia, którym minął limit czasu – z odpowiedziami zapisanymi przed terminem.
+    /// Wywoływane przy odczytach (lista kursów, historia, raporty), dzięki czemu nie potrzeba zadania w tle.
+    /// </summary>
+    public static async Task FinalizeExpiredAsync(AppDbContext db, CancellationToken ct, int? userId = null, int? courseId = null)
+    {
+        var deadline = DateTime.UtcNow - GracePeriod;
+        var expired = await db.TestAttempts
+            .Where(a => a.SubmittedAt == null && a.ExpiresAt != null && a.ExpiresAt < deadline)
+            .Where(a => userId == null || a.UserId == userId)
+            .Where(a => courseId == null || a.CourseId == courseId)
+            .Include(a => a.Answers).ThenInclude(x => x.Question).ThenInclude(q => q.Options)
+            .AsSplitQuery()
+            .ToListAsync(ct);
+        if (expired.Count == 0) return;
+
+        foreach (var attempt in expired) FinalizeAsTimedOut(attempt);
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Inne żądanie zamknęło te podejścia w tym samym czasie – wynik jest identyczny.
+            foreach (var entry in db.ChangeTracker.Entries()) entry.State = EntityState.Detached;
+        }
+    }
+
+    public static void FinalizeAsTimedOut(TestAttempt attempt)
+    {
+        Grade(attempt, attempt.ExpiresAt!.Value);
+        attempt.AutoSubmitted = true;
+    }
+
     /// <summary>Ładuje podejście należące do użytkownika (cudze = null → 404).</summary>
     public static Task<TestAttempt?> FindOwnAsync(AppDbContext db, Guid attemptId, int userId, CancellationToken ct) =>
         db.TestAttempts
@@ -37,7 +78,8 @@ public static class AttemptService
         }).ToList();
 
         var result = submitted
-            ? new AttemptResultDto(attempt.CorrectCount, attempt.TotalCount, attempt.ScorePercent, attempt.Passed, attempt.PassThresholdPercent)
+            ? new AttemptResultDto(attempt.CorrectCount, attempt.TotalCount, attempt.ScorePercent, attempt.Passed,
+                attempt.PassThresholdPercent, attempt.AutoSubmitted)
             : null;
 
         return new AttemptDto(attempt.Id, attempt.CourseId, attempt.Course.Title, attempt.StartedAt, attempt.ExpiresAt,

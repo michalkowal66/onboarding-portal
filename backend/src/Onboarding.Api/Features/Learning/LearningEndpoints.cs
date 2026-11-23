@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Onboarding.Api.Common;
 using Onboarding.Api.Data;
 using Onboarding.Api.Domain;
+using Onboarding.Api.Features.Attempts;
 using Onboarding.Api.Features.Modules;
 using Onboarding.Api.Services;
 
@@ -45,6 +46,8 @@ internal static class LearningQueries
 {
     public static async Task<List<MyCourseDto>> GetMyCoursesAsync(AppDbContext db, int userId, int? courseId, CancellationToken ct)
     {
+        await AttemptService.FinalizeExpiredAsync(db, ct, userId, courseId);
+
         var courses = await db.VisibleCourses(userId)
             .Where(c => courseId == null || c.Id == courseId)
             .OrderBy(c => c.Title)

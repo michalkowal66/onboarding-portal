@@ -14,7 +14,7 @@ public record AttemptQuestionDto(
     /// <summary>Uzupełniane wyłącznie po wysłaniu testu.</summary>
     bool? IsCorrect);
 
-public record AttemptResultDto(int CorrectCount, int TotalCount, decimal ScorePercent, bool Passed, int PassThresholdPercent);
+public record AttemptResultDto(int CorrectCount, int TotalCount, decimal ScorePercent, bool Passed, int PassThresholdPercent, bool AutoSubmitted);
 
 public record AttemptDto(
     Guid Id,
@@ -36,4 +36,5 @@ public record AttemptHistoryItemDto(
     int CorrectCount,
     int TotalCount,
     decimal ScorePercent,
-    bool Passed);
+    bool Passed,
+    bool AutoSubmitted);

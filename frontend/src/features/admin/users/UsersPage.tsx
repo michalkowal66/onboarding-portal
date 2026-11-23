@@ -1,4 +1,4 @@
-import { BookOpenCheckIcon, KeyRoundIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, SearchIcon, UsersIcon } from 'lucide-react'
+import { BookOpenCheckIcon, HistoryIcon, KeyRoundIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, SearchIcon, UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useMe } from '@/api/auth'
 import { type User, type UserRole, roleLabels } from '@/api/types'
@@ -20,6 +20,7 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { formatDate } from '@/lib/format'
 import { AssignCoursesDialog } from './AssignCoursesDialog'
 import { ResetPasswordDialog } from './ResetPasswordDialog'
+import { UserAttemptsDialog } from './UserAttemptsDialog'
 import { UserFormDialog } from './UserFormDialog'
 
 type RoleFilter = UserRole | 'all'
@@ -39,6 +40,7 @@ export function UsersPage() {
   const [editedUser, setEditedUser] = useState<User>()
   const [resetUser, setResetUser] = useState<User>()
   const [assignUser, setAssignUser] = useState<User>()
+  const [historyUser, setHistoryUser] = useState<User>()
 
   const openCreate = () => {
     setEditedUser(undefined)
@@ -168,6 +170,12 @@ export function UsersPage() {
                           Przypisz kursy
                         </DropdownMenuItem>
                       )}
+                      {user.role === 'Learner' && (
+                        <DropdownMenuItem onClick={() => setHistoryUser(user)}>
+                          <HistoryIcon />
+                          Historia wyników
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem onClick={() => setResetUser(user)}>
                         <KeyRoundIcon />
                         Resetuj hasło
@@ -182,6 +190,7 @@ export function UsersPage() {
       </div>
 
       <UserFormDialog open={formOpen} onOpenChange={setFormOpen} user={editedUser} currentUserId={me?.id} />
+      <UserAttemptsDialog user={historyUser} onOpenChange={(open) => !open && setHistoryUser(undefined)} />
       <AssignCoursesDialog user={assignUser} onOpenChange={(open) => !open && setAssignUser(undefined)} />
       <ResetPasswordDialog user={resetUser} onOpenChange={(open) => !open && setResetUser(undefined)} />
     </>

@@ -333,6 +333,10 @@ namespace Onboarding.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<bool>("AutoSubmitted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("auto_submitted");
+
                     b.Property<int>("CorrectCount")
                         .HasColumnType("integer")
                         .HasColumnName("correct_count");

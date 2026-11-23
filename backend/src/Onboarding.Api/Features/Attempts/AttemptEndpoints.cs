@@ -31,6 +31,8 @@ public class StartAttemptEndpoint(AppDbContext db) : Endpoint<StartAttemptReques
             return;
         }
 
+        await AttemptService.FinalizeExpiredAsync(db, ct, userId, course.Id);
+
         var open = await db.TestAttempts
             .Where(a => a.UserId == userId && a.CourseId == course.Id && a.SubmittedAt == null)
             .OrderByDescending(a => a.StartedAt)
@@ -55,16 +57,20 @@ public class StartAttemptEndpoint(AppDbContext db) : Endpoint<StartAttemptReques
         if (questions.Count == 0)
             ThrowError("Test nie zawiera jeszcze pytań.", StatusCodes.Status409Conflict);
 
+        var startedAt = DateTime.UtcNow;
         var attempt = new TestAttempt
         {
             UserId = userId,
             CourseId = course.Id,
+            StartedAt = startedAt,
+            ExpiresAt = course.TimeLimitMinutes is { } minutes ? startedAt.AddMinutes(minutes) : null,
             PassThresholdPercent = course.PassThresholdPercent,
-            QuestionOrder = questions.Select(q => q.Id).ToArray(),
+            QuestionOrder = AttemptShuffler.Order(questions.Select(q => q.Id), course.ShuffleQuestions, Random.Shared),
             Answers = questions.Select(q => new AttemptAnswer
             {
                 QuestionId = q.Id,
-                OptionOrder = q.Options.OrderBy(o => o.Order).Select(o => o.Id).ToArray(),
+                OptionOrder = AttemptShuffler.Order(
+                    q.Options.OrderBy(o => o.Order).Select(o => o.Id), course.ShuffleAnswers, Random.Shared),
             }).ToList(),
         };
         db.TestAttempts.Add(attempt);
@@ -90,8 +96,20 @@ public class GetAttemptEndpoint(AppDbContext db) : Endpoint<AttemptIdRequest, At
     public override async Task HandleAsync(AttemptIdRequest req, CancellationToken ct)
     {
         var attempt = await AttemptService.FindOwnAsync(db, req.Id, User.GetUserId(), ct);
-        if (attempt is null) await Send.NotFoundAsync(ct);
-        else await Send.OkAsync(AttemptService.ToDto(attempt), ct);
+        if (attempt is null)
+        {
+            await Send.NotFoundAsync(ct);
+            return;
+        }
+
+        // Czas minął, a test nie został wysłany (np. zamknięta karta) – zamykamy go teraz.
+        if (!attempt.IsSubmitted && AttemptService.IsPastDeadline(attempt, DateTime.UtcNow))
+        {
+            AttemptService.FinalizeAsTimedOut(attempt);
+            await db.SaveChangesAsync(ct);
+        }
+
+        await Send.OkAsync(AttemptService.ToDto(attempt), ct);
     }
 }
 
@@ -124,6 +142,12 @@ public class SaveAnswerEndpoint(AppDbContext db) : Endpoint<SaveAnswerRequest>
         }
         if (attempt.IsSubmitted)
             ThrowError("Test został już wysłany.", StatusCodes.Status409Conflict);
+        if (AttemptService.IsPastDeadline(attempt, DateTime.UtcNow))
+        {
+            AttemptService.FinalizeAsTimedOut(attempt);
+            await db.SaveChangesAsync(ct);
+            ThrowError("Czas na rozwiązanie testu minął.", StatusCodes.Status409Conflict);
+        }
 
         var error = AttemptService.ValidateSelection(answer.Question, req.SelectedOptionIds);
         if (error is not null) ThrowError(r => r.SelectedOptionIds, error);
@@ -144,6 +168,12 @@ public class SubmitAttemptRequest
 
     /// <summary>Ostateczne odpowiedzi; pytania pominięte zachowują ostatni autozapis.</summary>
     public List<SubmittedAnswer> Answers { get; set; } = [];
+
+    /// <summary>
+    /// Przeglądarka wysłała test, bo skończył się czas. Wpływa wyłącznie na oznaczenie podejścia,
+    /// nie na wynik – termin i tak egzekwuje serwer.
+    /// </summary>
+    public bool TimedOut { get; set; }
 }
 
 public class SubmitAttemptEndpoint(AppDbContext db) : Endpoint<SubmitAttemptRequest, AttemptDto>
@@ -166,6 +196,16 @@ public class SubmitAttemptEndpoint(AppDbContext db) : Endpoint<SubmitAttemptRequ
         if (attempt.IsSubmitted)
             ThrowError("Test został już wysłany.", StatusCodes.Status409Conflict);
 
+        var now = DateTime.UtcNow;
+        if (AttemptService.IsPastDeadline(attempt, now))
+        {
+            // Po terminie (z tolerancją) liczą się tylko odpowiedzi zapisane przed jego upływem.
+            AttemptService.FinalizeAsTimedOut(attempt);
+            await SaveOrConflictAsync(ct);
+            await Send.OkAsync(AttemptService.ToDto(attempt), ct);
+            return;
+        }
+
         var answers = attempt.Answers.ToDictionary(a => a.QuestionId);
         foreach (var submitted in req.Answers)
         {
@@ -178,8 +218,17 @@ public class SubmitAttemptEndpoint(AppDbContext db) : Endpoint<SubmitAttemptRequ
             answer.SelectedOptionIds = submitted.SelectedOptionIds.Distinct().ToArray();
         }
 
-        AttemptService.Grade(attempt, DateTime.UtcNow);
+        // Wysłanie w okresie tolerancji zapisujemy z czasem nie późniejszym niż termin.
+        var submittedAt = attempt.ExpiresAt is { } expiresAt && now > expiresAt ? expiresAt : now;
+        AttemptService.Grade(attempt, submittedAt);
+        attempt.AutoSubmitted = req.TimedOut && attempt.ExpiresAt is not null;
 
+        await SaveOrConflictAsync(ct);
+        await Send.OkAsync(AttemptService.ToDto(attempt), ct);
+    }
+
+    private async Task SaveOrConflictAsync(CancellationToken ct)
+    {
         try
         {
             await db.SaveChangesAsync(ct);
@@ -189,8 +238,6 @@ public class SubmitAttemptEndpoint(AppDbContext db) : Endpoint<SubmitAttemptRequ
             // Równoległe wysłanie z drugiej karty – wynik zapisało już pierwsze żądanie.
             ThrowError("Test został już wysłany.", StatusCodes.Status409Conflict);
         }
-
-        await Send.OkAsync(AttemptService.ToDto(attempt), ct);
     }
 }
 
@@ -213,12 +260,14 @@ public class AttemptHistoryEndpoint(AppDbContext db) : Endpoint<AttemptHistoryRe
     public override async Task HandleAsync(AttemptHistoryRequest req, CancellationToken ct)
     {
         var userId = User.GetUserId();
+        await AttemptService.FinalizeExpiredAsync(db, ct, userId);
+
         var history = await db.TestAttempts
             .Where(a => a.UserId == userId && a.SubmittedAt != null)
             .Where(a => req.CourseId == null || a.CourseId == req.CourseId)
             .OrderByDescending(a => a.SubmittedAt)
             .Select(a => new AttemptHistoryItemDto(a.Id, a.CourseId, a.Course.Title, a.StartedAt, a.SubmittedAt!.Value,
-                a.CorrectCount, a.TotalCount, a.ScorePercent, a.Passed))
+                a.CorrectCount, a.TotalCount, a.ScorePercent, a.Passed, a.AutoSubmitted))
             .ToListAsync(ct);
 
         await Send.OkAsync(history, ct);

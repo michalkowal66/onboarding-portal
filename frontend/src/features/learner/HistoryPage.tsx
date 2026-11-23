@@ -49,7 +49,10 @@ export function HistoryPage() {
                       {formatDateTime(item.submittedAt)}
                     </Link>
                   </TableCell>
-                  <TableCell>{item.courseTitle}</TableCell>
+                  <TableCell>
+                    {item.courseTitle}
+                    {item.autoSubmitted && <span className="block text-xs text-amber-700">wysłany po upływie czasu</span>}
+                  </TableCell>
                   <TableCell className="text-right font-medium tabular-nums">{formatPercent(item.scorePercent)}</TableCell>
                   <TableCell className="hidden text-right tabular-nums sm:table-cell">
                     {item.correctCount}/{item.totalCount}

@@ -3,6 +3,8 @@ import { AppLayout } from '@/components/layout/AppLayout'
 import { CourseEditorPage } from '@/features/admin/courses/CourseEditorPage'
 import { CoursesPage } from '@/features/admin/courses/CoursesPage'
 import { ModuleEditorPage } from '@/features/admin/courses/ModuleEditorPage'
+import { CourseReportPage } from '@/features/admin/reports/CourseReportPage'
+import { ReportsPage } from '@/features/admin/reports/ReportsPage'
 import { UsersPage } from '@/features/admin/users/UsersPage'
 import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage'
 import { HomeRedirect, RequireAuth, RequireRole } from '@/features/auth/guards'
@@ -47,6 +49,8 @@ export const router = createBrowserRouter([
                   { path: '/admin/kursy', element: <CoursesPage /> },
                   { path: '/admin/kursy/:courseId', element: <CourseEditorPage /> },
                   { path: '/admin/kursy/:courseId/moduly/:moduleId', element: <ModuleEditorPage /> },
+                  { path: '/admin/raporty', element: <ReportsPage /> },
+                  { path: '/admin/raporty/:courseId', element: <CourseReportPage /> },
                 ],
               },
             ],

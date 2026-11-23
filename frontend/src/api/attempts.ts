@@ -18,6 +18,7 @@ export type AttemptResult = {
   scorePercent: number
   passed: boolean
   passThresholdPercent: number
+  autoSubmitted: boolean
 }
 export type Attempt = {
   id: string
@@ -40,6 +41,7 @@ export type AttemptHistoryItem = {
   totalCount: number
   scorePercent: number
   passed: boolean
+  autoSubmitted: boolean
 }
 export type SubmittedAnswer = { questionId: number; selectedOptionIds: number[] }
 
@@ -71,7 +73,8 @@ export const saveAnswer = (attemptId: string, questionId: number, selectedOption
 export function useSubmitAttempt(attemptId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (answers: SubmittedAnswer[]) => api.post<Attempt>(`/my/attempts/${attemptId}/submit`, { answers }),
+    mutationFn: ({ answers, timedOut = false }: { answers: SubmittedAnswer[]; timedOut?: boolean }) =>
+      api.post<Attempt>(`/my/attempts/${attemptId}/submit`, { answers, timedOut }),
     onSuccess: (attempt) => {
       queryClient.setQueryData(attemptsKeys.attempt(attemptId), attempt)
       return queryClient.invalidateQueries({ queryKey: learningKeys.all, refetchType: 'none' })

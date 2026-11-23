@@ -49,6 +49,9 @@ export function ResultPage() {
           <p className={cn('text-5xl font-bold tabular-nums', r.passed ? 'text-emerald-700' : 'text-red-700')}>
             {formatPercent(r.scorePercent)}
           </p>
+          {r.autoSubmitted && (
+            <p className="text-sm font-medium text-amber-700">Czas na rozwiązanie minął – test został wysłany automatycznie.</p>
+          )}
           <p className="text-sm text-muted-foreground">
             Poprawne odpowiedzi: {r.correctCount} z {r.totalCount} · próg zaliczenia: {r.passThresholdPercent}%
           </p>

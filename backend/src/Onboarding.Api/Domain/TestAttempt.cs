@@ -12,6 +12,9 @@ public class TestAttempt
     public DateTime? ExpiresAt { get; set; }
     public DateTime? SubmittedAt { get; set; }
 
+    /// <summary>Test zamknięty automatycznie po upływie limitu czasu.</summary>
+    public bool AutoSubmitted { get; set; }
+
     /// <summary>Próg zaliczenia obowiązujący w chwili rozpoczęcia podejścia.</summary>
     public int PassThresholdPercent { get; set; }
 

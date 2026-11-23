@@ -1,4 +1,5 @@
 using System.Globalization;
+using Onboarding.Api.Common;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -18,7 +19,6 @@ public record CertificateData(
 public class CertificateDocument(CertificateData data) : IDocument
 {
     private static readonly CultureInfo Polish = CultureInfo.GetCultureInfo("pl-PL");
-    private static readonly TimeZoneInfo PolishTime = ResolvePolishTimeZone();
 
     /// <summary>Font wbudowany w QuestPDF – zawiera polskie znaki diakrytyczne.</summary>
     private const string FontFamily = "Lato";
@@ -35,7 +35,7 @@ public class CertificateDocument(CertificateData data) : IDocument
 
     public void Compose(IDocumentContainer container)
     {
-        var passedAt = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(data.PassedAtUtc, DateTimeKind.Utc), PolishTime);
+        var passedAt = PolishTime.FromUtc(data.PassedAtUtc);
 
         container.Page(page =>
         {
@@ -98,13 +98,4 @@ public class CertificateDocument(CertificateData data) : IDocument
     }
 
     public byte[] GeneratePdf() => Document.Create(Compose).WithMetadata(GetMetadata()).GeneratePdf();
-
-    private static TimeZoneInfo ResolvePolishTimeZone()
-    {
-        foreach (var id in new[] { "Europe/Warsaw", "Central European Standard Time" })
-        {
-            if (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var tz)) return tz;
-        }
-        return TimeZoneInfo.Utc;
-    }
 }

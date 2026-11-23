@@ -1,0 +1,158 @@
+using FastEndpoints;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Net.Http.Headers;
+using Onboarding.Api.Data;
+using Onboarding.Api.Features.Attempts;
+using Onboarding.Api.Services;
+
+namespace Onboarding.Api.Features.Reports;
+
+internal static class ReportLabels
+{
+    public static string Status(CourseStatus status) => status switch
+    {
+        CourseStatus.NotStarted => "Nierozpoczęty",
+        CourseStatus.InProgress => "W trakcie",
+        CourseStatus.ReadyForTest => "Czeka na test",
+        CourseStatus.Failed => "Test niezaliczony",
+        CourseStatus.Passed => "Zaliczony",
+        _ => status.ToString(),
+    };
+
+    public static async Task SendCsvAsync(HttpContext http, byte[] content, string fileName, CancellationToken ct)
+    {
+        var disposition = new ContentDispositionHeaderValue("attachment");
+        disposition.SetHttpFileName(fileName);
+        http.Response.Headers[HeaderNames.ContentDisposition] = disposition.ToString();
+        http.Response.ContentType = "text/csv; charset=utf-8";
+        await http.Response.Body.WriteAsync(content, ct);
+    }
+
+    public static string Stamp() => DateTime.UtcNow.ToString("yyyy-MM-dd");
+}
+
+// ---------- GET admin/reports/courses ----------
+
+public class CoursesReportEndpoint(AppDbContext db) : EndpointWithoutRequest<List<CourseReportSummaryDto>>
+{
+    public override void Configure()
+    {
+        Get("admin/reports/courses");
+        Roles(Common.Roles.Admin);
+        Summary(s => s.Summary = "Podsumowanie wszystkich kursów: kto zaliczył, kto nie, średnie wyniki");
+    }
+
+    public override async Task HandleAsync(CancellationToken ct)
+    {
+        var reports = await ReportService.BuildAsync(db, null, ct);
+        await Send.OkAsync(reports.Select(r => r.Summary).ToList(), ct);
+    }
+}
+
+// ---------- GET admin/reports/courses/{id} ----------
+
+public record CourseReportRequest(int Id);
+
+public class CourseReportEndpoint(AppDbContext db) : Endpoint<CourseReportRequest, CourseReportDto>
+{
+    public override void Configure()
+    {
+        Get("admin/reports/courses/{id}");
+        Roles(Common.Roles.Admin);
+        Summary(s => s.Summary = "Raport kursu: status każdej przypisanej osoby");
+    }
+
+    public override async Task HandleAsync(CourseReportRequest req, CancellationToken ct)
+    {
+        var report = (await ReportService.BuildAsync(db, req.Id, ct)).SingleOrDefault();
+        if (report is null) await Send.NotFoundAsync(ct);
+        else await Send.OkAsync(report, ct);
+    }
+}
+
+// ---------- GET admin/reports/courses.csv ----------
+
+public class CoursesReportCsvEndpoint(AppDbContext db) : EndpointWithoutRequest
+{
+    public override void Configure()
+    {
+        Get("admin/reports/courses.csv");
+        Roles(Common.Roles.Admin);
+        Summary(s => s.Summary = "Eksport podsumowania kursów do CSV");
+    }
+
+    public override async Task HandleAsync(CancellationToken ct)
+    {
+        var csv = new Csv().Row("Kurs", "Opublikowany", "Przypisanych", "Zaliczyło", "Nie zaliczyło", "W trakcie",
+            "Nie rozpoczęło", "Zdawalność [%]", "Liczba podejść", "Średni wynik [%]", "Średni najlepszy wynik [%]");
+
+        foreach (var s in (await ReportService.BuildAsync(db, null, ct)).Select(r => r.Summary))
+            csv.Row(s.Title, s.IsPublished, s.AssignedCount, s.PassedCount, s.FailedCount, s.InProgressCount,
+                s.NotStartedCount, s.PassRatePercent, s.AttemptCount, s.AverageScorePercent, s.AverageBestScorePercent);
+
+        await ReportLabels.SendCsvAsync(HttpContext, csv.ToBytes(), $"raport-kursy-{ReportLabels.Stamp()}.csv", ct);
+    }
+}
+
+// ---------- GET admin/reports/courses/{id}.csv ----------
+
+public class CourseReportCsvEndpoint(AppDbContext db) : Endpoint<CourseReportRequest>
+{
+    public override void Configure()
+    {
+        Get("admin/reports/courses/{id}.csv");
+        Roles(Common.Roles.Admin);
+        Summary(s => s.Summary = "Eksport raportu kursu do CSV");
+    }
+
+    public override async Task HandleAsync(CourseReportRequest req, CancellationToken ct)
+    {
+        var report = (await ReportService.BuildAsync(db, req.Id, ct)).SingleOrDefault();
+        if (report is null)
+        {
+            await Send.NotFoundAsync(ct);
+            return;
+        }
+
+        var csv = new Csv().Row("Nazwisko", "Imię", "E-mail", "Konto aktywne", "Status", "Postęp [%]", "Ukończone moduły",
+            "Liczba podejść", "Najlepszy wynik [%]", "Ostatnie podejście", "Data zaliczenia", "Przypisano");
+        foreach (var r in report.Learners)
+            csv.Row(r.LastName, r.FirstName, r.Email, r.IsActive, ReportLabels.Status(r.Status), r.ProgressPercent,
+                $"{r.CompletedModules}/{r.ModuleCount}", r.AttemptCount, r.BestScorePercent, r.LastAttemptAt, r.PassedAt, r.AssignedAt);
+
+        await ReportLabels.SendCsvAsync(HttpContext, csv.ToBytes(), $"raport-kurs-{report.Summary.CourseId}-{ReportLabels.Stamp()}.csv", ct);
+    }
+}
+
+// ---------- GET admin/users/{id}/attempts ----------
+
+public record UserAttemptsRequest(int Id);
+
+public class UserAttemptsEndpoint(AppDbContext db) : Endpoint<UserAttemptsRequest, List<AttemptHistoryItemDto>>
+{
+    public override void Configure()
+    {
+        Get("admin/users/{id}/attempts");
+        Roles(Common.Roles.Admin);
+        Summary(s => s.Summary = "Pełna historia podejść wybranego pracownika");
+    }
+
+    public override async Task HandleAsync(UserAttemptsRequest req, CancellationToken ct)
+    {
+        if (!await db.Users.AnyAsync(u => u.Id == req.Id, ct))
+        {
+            await Send.NotFoundAsync(ct);
+            return;
+        }
+
+        await AttemptService.FinalizeExpiredAsync(db, ct, req.Id);
+        var history = await db.TestAttempts
+            .Where(a => a.UserId == req.Id && a.SubmittedAt != null)
+            .OrderByDescending(a => a.SubmittedAt)
+            .Select(a => new AttemptHistoryItemDto(a.Id, a.CourseId, a.Course.Title, a.StartedAt, a.SubmittedAt!.Value,
+                a.CorrectCount, a.TotalCount, a.ScorePercent, a.Passed, a.AutoSubmitted))
+            .ToListAsync(ct);
+
+        await Send.OkAsync(history, ct);
+    }
+}

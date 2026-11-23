@@ -1,8 +1,9 @@
-import { SendIcon } from 'lucide-react'
+import { SendIcon, TimerIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { type Attempt, type AttemptQuestion, saveAnswer, useAttempt, useSubmitAttempt } from '@/api/attempts'
+import { useQueryClient } from '@tanstack/react-query'
+import { type Attempt, type AttemptQuestion, attemptsKeys, saveAnswer, useAttempt, useSubmitAttempt } from '@/api/attempts'
 import { ApiError } from '@/api/client'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { forms, plural } from '@/lib/plural'
 import { cn } from '@/lib/utils'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { formatRemaining, useCountdown } from './useCountdown'
 
 export function TestPage() {
   const attemptId = useParams().attemptId!
@@ -33,7 +35,12 @@ function TestForm({ attempt }: { attempt: Attempt }) {
   )
   const [confirmOpen, setConfirmOpen] = useState(false)
   const submit = useSubmitAttempt(attempt.id)
+  const queryClient = useQueryClient()
   const saveTimers = useRef<Record<number, ReturnType<typeof setTimeout>>>({})
+  const remaining = useCountdown(attempt.expiresAt, attempt.serverNow)
+  const autoSubmitted = useRef(false)
+  // Ostrzegamy tylko o progach, które wypadają w trakcie testu (przy limicie 1 min nie ma „zostało 5 minut”).
+  const warned = useRef(new Set([300, 60].filter((t) => remaining !== null && remaining <= t)))
 
   // Przy wyjściu ze strony nie zostawiamy zaległych timerów autozapisu.
   useEffect(() => {
@@ -55,18 +62,42 @@ function TestForm({ attempt }: { attempt: Attempt }) {
     }, 400)
   }
 
-  const doSubmit = () => {
+  const doSubmit = (timedOut = false) => {
     Object.values(saveTimers.current).forEach(clearTimeout)
     submit.mutate(
-      attempt.questions.map((q) => ({ questionId: q.id, selectedOptionIds: selections[q.id] ?? [] })),
+      {
+        answers: attempt.questions.map((q) => ({ questionId: q.id, selectedOptionIds: selections[q.id] ?? [] })),
+        timedOut,
+      },
       {
         onError: (error) => {
           setConfirmOpen(false)
           toast.error(error instanceof ApiError ? error.message : 'Nie udało się wysłać testu. Spróbuj ponownie.')
+          // Test mógł zostać już zamknięty (np. po czasie) – odświeżamy, by pokazać wynik.
+          if (error instanceof ApiError && error.status === 409) void queryClient.invalidateQueries({ queryKey: attemptsKeys.attempt(attempt.id) })
         },
       },
     )
   }
+
+  // Ostrzeżenia przed końcem czasu i automatyczne wysłanie po jego upływie.
+  useEffect(() => {
+    if (remaining === null) return
+    for (const threshold of [300, 60]) {
+      if (remaining <= threshold && remaining > 0 && !warned.current.has(threshold)) {
+        warned.current.add(threshold)
+        toast.warning(threshold === 60 ? 'Została 1 minuta do końca testu.' : 'Zostało 5 minut do końca testu.')
+      }
+    }
+    if (remaining === 0 && !autoSubmitted.current) {
+      autoSubmitted.current = true
+      setConfirmOpen(false)
+      toast.info('Czas minął – test został wysłany automatycznie.')
+      doSubmit(true)
+    }
+    // doSubmit odczytuje bieżące odpowiedzi – efekt ma reagować tylko na upływ czasu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remaining])
 
   if (submit.isSuccess) return <Navigate to={`/podejscia/${attempt.id}/wynik`} replace />
 
@@ -78,10 +109,25 @@ function TestForm({ attempt }: { attempt: Attempt }) {
             <p className="truncate text-xs text-muted-foreground">Test końcowy</p>
             <h1 className="truncate font-semibold">{attempt.courseTitle}</h1>
           </div>
-          <Button onClick={() => setConfirmOpen(true)} disabled={submit.isPending}>
-            <SendIcon />
-            Wyślij test
-          </Button>
+          <div className="flex items-center gap-2">
+            {remaining !== null && (
+              <span
+                role="timer"
+                aria-label={`Pozostały czas: ${formatRemaining(remaining)}`}
+                className={cn(
+                  'flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-sm font-medium tabular-nums',
+                  remaining <= 60 ? 'border-red-600/40 bg-red-50 text-red-700' : remaining <= 300 && 'border-amber-600/40 bg-amber-50 text-amber-800',
+                )}
+              >
+                <TimerIcon className="size-4" />
+                {formatRemaining(remaining)}
+              </span>
+            )}
+            <Button onClick={() => setConfirmOpen(true)} disabled={submit.isPending}>
+              <SendIcon />
+              <span className="hidden sm:inline">Wyślij test</span>
+            </Button>
+          </div>
         </div>
         <div className="mt-3 flex items-center gap-3">
           <Progress value={(answered / total) * 100} className="flex-1" aria-label="Postęp odpowiedzi" />
@@ -122,7 +168,7 @@ function TestForm({ attempt }: { attempt: Attempt }) {
         confirmLabel="Wyślij"
         destructive={false}
         pending={submit.isPending}
-        onConfirm={doSubmit}
+        onConfirm={() => doSubmit()}
       />
     </div>
   )
