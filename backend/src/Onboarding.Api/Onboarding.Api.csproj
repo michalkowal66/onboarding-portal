@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Dane testowe – jeden plik dla skryptu bazy (produkt cząstkowy) i dla aplikacji w trybie Development. -->
+    <EmbeddedResource Include="..\..\..\db\seed.sql" LogicalName="Onboarding.Api.Seed.seed.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Onboarding.Api.Tests" />
   </ItemGroup>
 

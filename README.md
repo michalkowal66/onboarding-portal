@@ -18,7 +18,14 @@ cd backend/src/Onboarding.Api && dotnet run   # API: http://localhost:5080
 cd frontend && npm install && npm run dev     # UI:  http://localhost:5173
 ```
 
-Pierwsze logowanie: `admin@firma.pl` / `Admin123!` – system wymusi zmianę hasła.
+Przy pierwszym uruchomieniu aplikacja tworzy schemat bazy i wczytuje dane testowe (3 kursy, 30 pytań, przykładowi kursanci):
+
+| Konto | Hasło | Rola |
+|---|---|---|
+| `admin@firma.pl` | `Admin123!` | administrator (dział kadr) |
+| `jan.kowalski@firma.pl`, `anna.nowak@firma.pl`, `piotr.wisniewski@firma.pl` | `Kursant123!` | kursanci |
+
+Skrypty SQL bazy (schemat i dane testowe) oraz opis kont: [`db/README.md`](db/README.md).
 
 ## Konfiguracja i hasła
 
@@ -28,6 +35,7 @@ Wszystkie hasła zapisane w repozytorium to **wyłącznie wartości deweloperski
 |---|---|
 | `docker-compose.yml` | domyślne dane bazy (`onboarding`/`onboarding`), nadpisywalne przez plik `.env` – wzór w `.env.example` |
 | `backend/src/Onboarding.Api/appsettings.Development.json` | connection string do lokalnej bazy oraz hasło początkowego administratora |
+| `db/seed.sql` | konta demonstracyjne ze znanymi hasłami (skróty PBKDF2) – wczytywane automatycznie tylko w `Development` |
 
 `appsettings.Development.json` jest wczytywany tylko w środowisku `Development`. Poza nim aplikacja
 **nie ma żadnych domyślnych haseł** i nie uruchomi się bez jawnej konfiguracji. W produkcji ustaw zmienne środowiskowe:

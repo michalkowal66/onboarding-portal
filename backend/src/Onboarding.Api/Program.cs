@@ -72,6 +72,11 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 
+if (app.Configuration.GetValue<bool>("Database:SeedDemoData"))
+{
+    await DemoDataSeeder.SeedIfEmptyAsync(app.Services, app.Logger);
+}
+
 await AdminBootstrapper.EnsureAdminAsync(app.Services, app.Configuration, app.Logger);
 
 app.UseDefaultFiles();
