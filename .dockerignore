@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+backend/src/Onboarding.Api/wwwroot/
+backend/tests/
+**/*.user
+.git/
+.vs/
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+docs/

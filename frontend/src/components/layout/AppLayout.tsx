@@ -59,10 +59,7 @@ function AppSidebar() {
           <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <GraduationCapIcon className="size-4" />
           </div>
-          <div className="grid text-sm leading-tight">
-            <span className="font-semibold">Platforma szkoleń</span>
-            <span className="text-xs text-muted-foreground">wdrożeniowych</span>
-          </div>
+          <span className="text-sm font-semibold">Platforma szkoleń</span>
         </div>
       </SidebarHeader>
       <SidebarContent>

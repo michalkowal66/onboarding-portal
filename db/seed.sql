@@ -224,6 +224,9 @@ Administrator ma **72 godziny** na zgłoszenie naruszenia do **Prezesa Urzędu O
 Za naruszenie RODO grożą administracyjne kary pieniężne do **20 mln euro** lub **4% rocznego światowego obrotu** przedsiębiorstwa.
 $md$);
 
+-- Treść modułów zapisana w blokach $md$ zaczyna się i kończy znakiem nowej linii – usuwamy je.
+UPDATE modules SET content_markdown = btrim(content_markdown, E'\n');
+
 -- -------------------------------------------------------------------------------------
 -- Pytania – kurs 1: Podstawy organizacji pracy
 -- -------------------------------------------------------------------------------------

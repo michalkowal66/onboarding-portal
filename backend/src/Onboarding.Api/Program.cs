@@ -4,6 +4,7 @@ using FastEndpoints;
 using FastEndpoints.Security;
 using FastEndpoints.Swagger;
 using FluentValidation;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Onboarding.Api.Common;
 using Onboarding.Api.Data;
@@ -29,6 +30,15 @@ builder.Services.AddDbContext<AppDbContext>(options => options
     .UseSnakeCaseNamingConvention());
 
 builder.Services.AddSingleton<PasswordService>();
+
+// Klucze szyfrujące ciasteczka sesji – w kontenerze zapisywane na wolumenie, żeby restart nie wylogowywał użytkowników.
+var keysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(keysPath))
+{
+    builder.Services.AddDataProtection()
+        .SetApplicationName("Onboarding.Api")
+        .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
 
 builder.Services
     .AddAuthenticationCookie(validFor: TimeSpan.FromHours(8), options =>

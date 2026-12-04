@@ -1,54 +1,120 @@
 # Platforma szkoleń wdrożeniowych
 
 Aplikacja internetowa, w której nowi pracownicy samodzielnie przechodzą kursy (organizacja pracy, BHP, RODO),
-rozwiązują test i po zaliczeniu (≥ 80%) pobierają zaświadczenie PDF. Dział kadr zarządza kursami i użytkownikami
-oraz widzi wyniki.
+rozwiązują test i po zaliczeniu pobierają zaświadczenie PDF. Dział kadr zarządza kursami i kontami, przypisuje
+szkolenia i widzi, kto co zaliczył – zamiast stacjonarnych szkoleń i papierowych list obecności.
 
-**Stos technologiczny:** ASP.NET Core 10 (FastEndpoints, EF Core, PostgreSQL) · React 19 + TypeScript
-(React Router, TanStack Query, React Hook Form, Zod, shadcn/ui).
+Projekt realizowany w ramach przedmiotu *Projekt Biznesowy* – Zlecenie 8.
 
-## Szybki start (środowisko deweloperskie)
+![Moje kursy – widok kursanta](docs/img/k02-moje-kursy.png)
 
-Wymagania: .NET SDK 10, Node.js 22+, Docker.
+## Szybki start
 
 ```bash
-# każde polecenie z katalogu głównego repozytorium, backend i frontend w osobnych terminalach
-docker compose up -d                          # PostgreSQL na porcie 5433
-cd backend/src/Onboarding.Api && dotnet run   # API: http://localhost:5080
-cd frontend && npm install && npm run dev     # UI:  http://localhost:5173
+docker compose up -d --build      # → http://localhost:8080
 ```
-
-Przy pierwszym uruchomieniu aplikacja tworzy schemat bazy i wczytuje dane testowe (3 kursy, 30 pytań, przykładowi kursanci):
 
 | Konto | Hasło | Rola |
 |---|---|---|
 | `admin@firma.pl` | `Admin123!` | administrator (dział kadr) |
 | `jan.kowalski@firma.pl`, `anna.nowak@firma.pl`, `piotr.wisniewski@firma.pl` | `Kursant123!` | kursanci |
 
-Skrypty SQL bazy (schemat i dane testowe) oraz opis kont: [`db/README.md`](db/README.md).
+Przy pierwszym uruchomieniu aplikacja tworzy schemat bazy i wczytuje dane testowe: 3 kursy z 9 modułami,
+30 pytań, przykładowych kursantów i historię podejść. Uruchomienie bez Dockera, konfiguracja i wdrożenie
+produkcyjne: **[docs/instalacja.md](docs/instalacja.md)**.
+
+## Dokumentacja
+
+| Dokument | Zawartość |
+|---|---|
+| [docs/instalacja.md](docs/instalacja.md) | instalacja (Docker i środowisko deweloperskie), konfiguracja, rozwiązywanie problemów |
+| [docs/podrecznik-uzytkownika.md](docs/podrecznik-uzytkownika.md) | opis ekranów kursanta i administratora ze zrzutami |
+| [db/README.md](db/README.md) | skrypty bazy danych (schemat + dane testowe), konta testowe |
+| `http://localhost:5080/swagger` | dokumentacja API (tylko w środowisku deweloperskim) |
+
+## Funkcje
+
+**Wymagania podstawowe**
+
+- logowanie, role administrator i kursant, wymuszona zmiana hasła tymczasowego,
+- kursy z modułami (Markdown, obrazy, PDF) i pytaniami jednokrotnego i wielokrotnego wyboru,
+- przypisywanie kursów pracownikom (także od razu przy zakładaniu konta),
+- przechodzenie materiału moduł po module i test końcowy,
+- automatyczne sprawdzanie testu – wynik w %, przy wielokrotnym wyborze tylko komplet poprawnych odpowiedzi,
+  próg liczony od wszystkich pytań,
+- zaświadczenie PDF (imię, nazwisko, kurs, data) – **wyłącznie przy wyniku ≥ 80%**, sprawdzane na serwerze,
+- pełna historia podejść (data, wynik).
+
+**Wymagania rozszerzone**
+
+- losowa kolejność pytań i odpowiedzi (zapamiętywana w podejściu),
+- limit czasu na test egzekwowany przez serwer, z licznikiem i automatycznym wysłaniem,
+- raporty dla administratora: kto zaliczył, kto jeszcze nie, średnie wyniki, eksport CSV,
+- pasek postępu w kursie.
+
+## Architektura
+
+```
+repo/
+├── backend/
+│   ├── src/Onboarding.Api/       ASP.NET Core 10 + FastEndpoints
+│   │   ├── Domain/               encje (User, Course, Module, Question, TestAttempt…)
+│   │   ├── Data/                 EF Core: DbContext, konfiguracje, migracje
+│   │   ├── Features/             endpointy pogrupowane funkcjonalnie (Auth, Users, Courses, Modules,
+│   │   │                         Questions, Assignments, Learning, Attempts, Certificates, Reports…)
+│   │   ├── Services/             logika domenowa: ScoringService, AttemptShuffler, CertificateDocument…
+│   │   └── Common/               autoryzacja, walidacja, czas polski
+│   └── tests/Onboarding.Api.Tests/   testy xUnit
+├── frontend/                     React 19 + TypeScript (Vite)
+│   └── src/
+│       ├── api/                  klient HTTP i hooki TanStack Query
+│       ├── features/             ekrany: auth, admin (kursy, użytkownicy, raporty), learner (kursy, test)
+│       ├── components/           layout, pola formularzy, komponenty shadcn/ui
+│       └── lib/                  schematy Zod, formatowanie, odmiana liczebników
+├── db/                           skrypty SQL: schema.sql, seed.sql, install.sql
+├── docs/                         instrukcja instalacji i podręcznik użytkownika
+├── Dockerfile                    obraz: frontend budowany do wwwroot backendu
+└── docker-compose.yml            PostgreSQL 17 + aplikacja
+```
+
+| Warstwa | Technologie |
+|---|---|
+| Backend | .NET 10 (LTS), ASP.NET Core, FastEndpoints, FluentValidation, EF Core 10 + Npgsql, QuestPDF |
+| Baza danych | PostgreSQL 17 |
+| Frontend | React 19, TypeScript, Vite, React Router 7, TanStack Query, React Hook Form, Zod 4, shadcn/ui (Tailwind CSS 4) |
+| Testy | xUnit |
+
+Najważniejsze decyzje projektowe:
+
+- **Wynik liczy serwer.** API nie wysyła kursantowi informacji, które odpowiedzi są poprawne. Próg zaliczenia
+  porównywany jest w arytmetyce całkowitej (`poprawne × 100 ≥ próg × wszystkie`), bez błędów zaokrągleń.
+- **Uprawnienia sprawdza serwer.** Kursant ma dostęp wyłącznie do swoich kursów, podejść i zaświadczeń –
+  próba odczytu cudzego zasobu kończy się 404, a zaświadczenia dla niezaliczonego testu – 403.
+- **Historia jest nienaruszalna.** Pytania użyte w podejściach są wersjonowane (archiwizacja zamiast edycji),
+  a próg zaliczenia zapisywany jest w podejściu w chwili startu.
+- Sesja oparta na ciasteczku HttpOnly (SameSite=Strict); hasła haszowane PBKDF2.
 
 ## Konfiguracja i hasła
 
-Wszystkie hasła zapisane w repozytorium to **wyłącznie wartości deweloperskie** dla lokalnej bazy w Dockerze:
+Wszystkie hasła zapisane w repozytorium to **wyłącznie wartości deweloperskie i demonstracyjne**:
 
 | Miejsce | Zawartość |
 |---|---|
 | `docker-compose.yml` | domyślne dane bazy (`onboarding`/`onboarding`), nadpisywalne przez plik `.env` – wzór w `.env.example` |
 | `backend/src/Onboarding.Api/appsettings.Development.json` | connection string do lokalnej bazy oraz hasło początkowego administratora |
-| `db/seed.sql` | konta demonstracyjne ze znanymi hasłami (skróty PBKDF2) – wczytywane automatycznie tylko w `Development` |
+| `db/seed.sql` | konta demonstracyjne ze znanymi hasłami (skróty PBKDF2) |
 
 `appsettings.Development.json` jest wczytywany tylko w środowisku `Development`. Poza nim aplikacja
-**nie ma żadnych domyślnych haseł** i nie uruchomi się bez jawnej konfiguracji. W produkcji ustaw zmienne środowiskowe:
-
-| Zmienna | Opis |
-|---|---|
-| `ConnectionStrings__Default` | connection string do PostgreSQL (wymagany) |
-| `Bootstrap__AdminEmail`, `Bootstrap__AdminPassword` | opcjonalnie: konto pierwszego administratora, tworzone tylko gdy w bazie nie ma żadnego admina |
+**nie ma żadnych domyślnych haseł** i nie uruchomi się bez jawnej konfiguracji (`ConnectionStrings__Default`).
+Dane testowe wczytują się do pustej bazy w środowisku `Development` oraz w Docker Compose
+(`SEED_DEMO_DATA`, domyślnie `true` na potrzeby prezentacji) – przy wdrożeniu produkcyjnym ustaw `SEED_DEMO_DATA=false`
+(szczegóły w [docs/instalacja.md](docs/instalacja.md#uruchomienie-produkcyjne-bez-danych-testowych)).
 
 Plik `.env` jest ignorowany przez git – nie commituj prawdziwych haseł.
 
 ## Licencje
 
-Wszystkie użyte biblioteki są darmowe. Zaświadczenia PDF generuje [QuestPDF](https://www.questpdf.com/)
-na licencji Community (bezpłatna dla osób prywatnych, projektów edukacyjnych i firm z przychodem < 1 mln USD;
-kod źródłowy jest jawny, ale licencja nie jest licencją OSI).
+Wszystkie użyte biblioteki są darmowe i mają jawny kod źródłowy. Zaświadczenia PDF generuje
+[QuestPDF](https://www.questpdf.com/) na licencji Community (bezpłatna dla osób prywatnych, projektów edukacyjnych
+i firm z przychodem < 1 mln USD; licencja nie jest zatwierdzona przez OSI). Alternatywą na licencji MIT jest
+PDFsharp/MigraDoc.

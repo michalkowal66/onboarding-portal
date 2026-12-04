@@ -1,5 +1,8 @@
-# Środowisko deweloperskie. Wartości domyślne służą wyłącznie do pracy lokalnej –
-# można je nadpisać w pliku .env (wzór: .env.example).
+# Uruchomienie całej aplikacji:   docker compose up -d --build   →   http://localhost:8080
+# Tylko baza (praca deweloperska): docker compose up -d db
+# Wartości domyślne służą do pracy lokalnej i prezentacji – można je nadpisać w pliku .env (wzór: .env.example).
+name: onboarding-platform
+
 services:
   db:
     image: postgres:17-alpine
@@ -18,5 +21,26 @@ services:
       timeout: 3s
       retries: 10
 
+  app:
+    build: .
+    image: onboarding-platform
+    container_name: onboarding-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB:-onboarding};Username=${POSTGRES_USER:-onboarding};Password=${POSTGRES_PASSWORD:-onboarding}"
+      # Dane testowe (3 kursy, 30 pytań, konta demonstracyjne) – do prezentacji i odbioru. W produkcji: false.
+      Database__SeedDemoData: ${SEED_DEMO_DATA:-true}
+      # Konto pierwszego administratora – tworzone tylko, gdy w bazie nie ma żadnego admina (np. przy SEED_DEMO_DATA=false).
+      Bootstrap__AdminEmail: ${ADMIN_EMAIL:-}
+      Bootstrap__AdminPassword: ${ADMIN_PASSWORD:-}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      - dpkeys:/data/keys
+    restart: unless-stopped
+
 volumes:
   pgdata:
+  dpkeys:
