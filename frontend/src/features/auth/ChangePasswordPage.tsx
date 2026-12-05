@@ -11,8 +11,10 @@ import { FieldGroup } from '@/components/ui/field'
 import { applyApiErrors } from '@/lib/forms'
 import { type ChangePasswordValues, changePasswordSchema } from '@/lib/schemas/users'
 import { MIN_PASSWORD_LENGTH } from '@/lib/schemas/common'
+import { usePageTitle } from '@/hooks/use-page-title'
 
 export function ChangePasswordPage() {
+  usePageTitle('Zmiana hasła')
   const { data: me } = useMe()
   const changePassword = useChangePassword()
   const logout = useLogout()

@@ -6,10 +6,12 @@ import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { forms, plural } from '@/lib/plural'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { CourseProgress } from './CourseProgress'
 import { CourseStatusBadge } from './CourseStatusBadge'
 
 export function MyCoursesPage() {
+  usePageTitle('Moje kursy')
   const courses = useMyCourses()
 
   return (

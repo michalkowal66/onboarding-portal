@@ -19,6 +19,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { applyApiErrors } from '@/lib/forms'
 import { type ModuleValues, moduleSchema } from '@/lib/schemas/courses'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { usePageTitle } from '@/hooks/use-page-title'
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const ACCEPTED_FILES = 'application/pdf,image/png,image/jpeg,image/gif,image/webp'
@@ -28,6 +29,7 @@ export function ModuleEditorPage() {
   const courseId = Number(params.courseId)
   const moduleId = Number(params.moduleId)
   const module = useModule(moduleId)
+  usePageTitle(module.data?.title)
 
   if (module.error instanceof ApiError && module.error.status === 404) return <NotFoundPage />
 

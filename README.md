@@ -64,7 +64,7 @@ repo/
 │   │   │                         Questions, Assignments, Learning, Attempts, Certificates, Reports…)
 │   │   ├── Services/             logika domenowa: ScoringService, AttemptShuffler, CertificateDocument…
 │   │   └── Common/               autoryzacja, walidacja, czas polski
-│   └── tests/Onboarding.Api.Tests/   testy xUnit
+│   └── tests/Onboarding.Api.Tests/   testy jednostkowe i integracyjne (API + PostgreSQL w kontenerze)
 ├── frontend/                     React 19 + TypeScript (Vite)
 │   └── src/
 │       ├── api/                  klient HTTP i hooki TanStack Query
@@ -82,7 +82,7 @@ repo/
 | Backend | .NET 10 (LTS), ASP.NET Core, FastEndpoints, FluentValidation, EF Core 10 + Npgsql, QuestPDF |
 | Baza danych | PostgreSQL 17 |
 | Frontend | React 19, TypeScript, Vite, React Router 7, TanStack Query, React Hook Form, Zod 4, shadcn/ui (Tailwind CSS 4) |
-| Testy | xUnit |
+| Testy | xUnit v3, FastEndpoints.Testing (WebApplicationFactory), Testcontainers (PostgreSQL) |
 
 Najważniejsze decyzje projektowe:
 
@@ -93,6 +93,19 @@ Najważniejsze decyzje projektowe:
 - **Historia jest nienaruszalna.** Pytania użyte w podejściach są wersjonowane (archiwizacja zamiast edycji),
   a próg zaliczenia zapisywany jest w podejściu w chwili startu.
 - Sesja oparta na ciasteczku HttpOnly (SameSite=Strict); hasła haszowane PBKDF2.
+
+## Testy
+
+```bash
+cd backend && dotnet test      # wymaga działającego Dockera (testy integracyjne uruchamiają PostgreSQL w kontenerze)
+```
+
+- **jednostkowe** – liczenie wyniku (komplet odpowiedzi, próg 80% w arytmetyce całkowitej), losowanie kolejności,
+  eksport CSV, generowanie PDF z polskimi znakami;
+- **integracyjne** (aplikacja + PostgreSQL) – oba kryteria odbioru (brak zaświadczenia poniżej 80%, historia
+  wszystkich podejść), uprawnienia (cudze podejścia → 404, kursant w panelu admina → 403), limit czasu, podwójne
+  wysłanie, walidacja pytań, wersjonowanie pytań z historią;
+- **zgodność `db/schema.sql` z migracjami** – test nie przejdzie, jeśli po dodaniu migracji nie zaktualizowano skryptu.
 
 ## Konfiguracja i hasła
 

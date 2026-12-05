@@ -10,8 +10,10 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { type LoginValues, loginSchema } from '@/lib/schemas/users'
+import { usePageTitle } from '@/hooks/use-page-title'
 
 export function LoginPage() {
+  usePageTitle('Logowanie')
   const { data: me } = useMe()
   const login = useLogin()
   const navigate = useNavigate()

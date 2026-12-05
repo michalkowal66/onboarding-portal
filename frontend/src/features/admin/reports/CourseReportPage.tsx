@@ -16,6 +16,7 @@ import { CourseStatusBadge } from '@/features/learner/CourseStatusBadge'
 import { courseStatusLabels, formatPercent } from '@/features/learner/courseStatus'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { StatusBar } from './StatusBar'
 
 type Filter = 'all' | 'pending' | CourseStatus
@@ -28,6 +29,7 @@ const filterItems: { value: Filter; label: string }[] = [
 export function CourseReportPage() {
   const courseId = Number(useParams().courseId)
   const report = useCourseReport(courseId)
+  usePageTitle(report.data ? `Raport: ${report.data.summary.title}` : 'Raport kursu')
   const [filter, setFilter] = useState<Filter>('all')
 
   if (report.error instanceof ApiError && report.error.status === 404) return <NotFoundPage />
@@ -111,7 +113,7 @@ export function CourseReportPage() {
                   <TableHead>Kursant</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="hidden min-w-32 md:table-cell">Postęp</TableHead>
-                  <TableHead className="text-right">Najlepszy wynik</TableHead>
+                  <TableHead className="hidden text-right sm:table-cell">Najlepszy wynik</TableHead>
                   <TableHead className="hidden text-right lg:table-cell">Podejścia</TableHead>
                   <TableHead className="hidden lg:table-cell">Zaliczono / ostatnie podejście</TableHead>
                   <TableHead className="w-0">
@@ -130,17 +132,22 @@ export function CourseReportPage() {
                 )}
                 {learners?.map((l) => (
                   <TableRow key={l.userId} className={l.isActive ? undefined : 'text-muted-foreground'}>
-                    <TableCell>
+                    <TableCell className="whitespace-normal sm:whitespace-nowrap">
                       <div className="font-medium">
                         {l.lastName} {l.firstName}
                       </div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-xs break-all text-muted-foreground sm:break-normal">
                         {l.email}
                         {!l.isActive && ' · konto nieaktywne'}
                       </div>
                     </TableCell>
                     <TableCell>
                       <CourseStatusBadge status={l.status} />
+                      {l.bestScorePercent !== null && (
+                        <div className="mt-1 text-xs text-muted-foreground tabular-nums sm:hidden">
+                          najlepszy wynik: {formatPercent(l.bestScorePercent)}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <div className="flex items-center gap-2">
@@ -148,7 +155,7 @@ export function CourseReportPage() {
                         <span className="text-xs tabular-nums">{l.progressPercent}%</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="hidden text-right tabular-nums sm:table-cell">
                       {l.bestScorePercent !== null ? formatPercent(l.bestScorePercent) : '—'}
                     </TableCell>
                     <TableCell className="hidden text-right tabular-nums lg:table-cell">{l.attemptCount}</TableCell>
@@ -161,7 +168,7 @@ export function CourseReportPage() {
                         '—'
                       )}
                     </TableCell>
-                    <TableCell>{l.passedAttemptId && <CertificateButton attemptId={l.passedAttemptId} variant="outline" compact />}</TableCell>
+                    <TableCell>{l.passedAttemptId && <CertificateButton attemptId={l.passedAttemptId} variant="outline" compact iconOnlyOnMobile />}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

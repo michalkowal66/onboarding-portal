@@ -6,10 +6,12 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDateTime } from '@/lib/format'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { CertificateButton } from './CertificateButton'
 import { formatPercent } from './courseStatus'
 
 export function HistoryPage() {
+  usePageTitle('Historia wyników')
   const history = useAttemptHistory()
 
   return (
@@ -31,7 +33,7 @@ export function HistoryPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Data</TableHead>
+                <TableHead className="hidden sm:table-cell">Data</TableHead>
                 <TableHead>Kurs</TableHead>
                 <TableHead className="text-right">Wynik</TableHead>
                 <TableHead className="hidden text-right sm:table-cell">Poprawne</TableHead>
@@ -44,13 +46,16 @@ export function HistoryPage() {
             <TableBody>
               {history.data.map((item) => (
                 <TableRow key={item.id}>
-                  <TableCell className="whitespace-nowrap">
+                  <TableCell className="hidden whitespace-nowrap sm:table-cell">
                     <Link to={`/podejscia/${item.id}/wynik`} className="hover:underline">
                       {formatDateTime(item.submittedAt)}
                     </Link>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-normal sm:whitespace-nowrap">
                     {item.courseTitle}
+                    <Link to={`/podejscia/${item.id}/wynik`} className="block text-xs text-muted-foreground hover:underline sm:hidden">
+                      {formatDateTime(item.submittedAt)}
+                    </Link>
                     {item.autoSubmitted && <span className="block text-xs text-amber-700">wysłany po upływie czasu</span>}
                   </TableCell>
                   <TableCell className="text-right font-medium tabular-nums">{formatPercent(item.scorePercent)}</TableCell>
@@ -68,7 +73,7 @@ export function HistoryPage() {
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell>{item.passed && <CertificateButton attemptId={item.id} variant="outline" compact />}</TableCell>
+                  <TableCell>{item.passed && <CertificateButton attemptId={item.id} variant="outline" compact iconOnlyOnMobile />}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

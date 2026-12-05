@@ -14,10 +14,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { applyApiErrors } from '@/lib/forms'
 import { type CourseSettingsValues, courseSettingsSchema } from '@/lib/schemas/courses'
 import { forms, plural } from '@/lib/plural'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { CourseSettingsFields } from './CourseSettingsFields'
 import { courseSettingsFieldNames, defaultCourseSettings, toCourseSettingsInput } from './courseSettings'
 
 export function CoursesPage() {
+  usePageTitle('Kursy')
   const courses = useCourses()
   const [createOpen, setCreateOpen] = useState(false)
 

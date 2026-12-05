@@ -30,7 +30,7 @@ export function UserAttemptsDialog({ user, onOpenChange }: { user?: User; onOpen
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Data</TableHead>
+                  <TableHead className="hidden sm:table-cell">Data</TableHead>
                   <TableHead>Kurs</TableHead>
                   <TableHead className="text-right">Wynik</TableHead>
                   <TableHead>Status</TableHead>
@@ -42,13 +42,17 @@ export function UserAttemptsDialog({ user, onOpenChange }: { user?: User; onOpen
               <TableBody>
                 {attempts.data.map((a) => (
                   <TableRow key={a.id}>
-                    <TableCell className="whitespace-nowrap">{formatDateTime(a.submittedAt)}</TableCell>
-                    <TableCell>
+                    <TableCell className="hidden whitespace-nowrap sm:table-cell">{formatDateTime(a.submittedAt)}</TableCell>
+                    <TableCell className="whitespace-normal sm:whitespace-nowrap">
                       {a.courseTitle}
+                      <span className="block text-xs text-muted-foreground sm:hidden">{formatDateTime(a.submittedAt)}</span>
                       {a.autoSubmitted && <span className="block text-xs text-amber-700">wysłany po upływie czasu</span>}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
-                      {formatPercent(a.scorePercent)} <span className="text-xs text-muted-foreground">({a.correctCount}/{a.totalCount})</span>
+                      {formatPercent(a.scorePercent)}{' '}
+                      <span className="hidden text-xs text-muted-foreground sm:inline">
+                        ({a.correctCount}/{a.totalCount})
+                      </span>
                     </TableCell>
                     <TableCell>
                       {a.passed ? (
@@ -61,7 +65,7 @@ export function UserAttemptsDialog({ user, onOpenChange }: { user?: User; onOpen
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell>{a.passed && <CertificateButton attemptId={a.id} variant="outline" compact />}</TableCell>
+                    <TableCell>{a.passed && <CertificateButton attemptId={a.id} variant="outline" compact iconOnlyOnMobile />}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

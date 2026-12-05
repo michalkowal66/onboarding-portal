@@ -14,11 +14,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { forms, plural } from '@/lib/plural'
 import { cn } from '@/lib/utils'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { formatRemaining, useCountdown } from './useCountdown'
 
 export function TestPage() {
   const attemptId = useParams().attemptId!
   const attempt = useAttempt(attemptId)
+  usePageTitle(attempt.data ? `Test: ${attempt.data.courseTitle}` : 'Test')
 
   if (attempt.error instanceof ApiError && attempt.error.status === 404) return <NotFoundPage />
   if (!attempt.data) return <Skeleton className="mx-auto h-[70svh] max-w-3xl rounded-xl" />

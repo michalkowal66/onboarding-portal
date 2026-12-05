@@ -9,12 +9,14 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { CertificateButton } from '../CertificateButton'
 import { formatPercent } from '../courseStatus'
 
 export function ResultPage() {
   const attemptId = useParams().attemptId!
   const attempt = useAttempt(attemptId)
+  usePageTitle(attempt.data ? `Wynik: ${attempt.data.courseTitle}` : 'Wynik testu')
   const start = useStartAttempt()
   const navigate = useNavigate()
 

@@ -94,10 +94,15 @@ Konfiguracja deweloperska (connection string, wczytywanie danych testowych) jest
 ### Testy i kontrola jakości
 
 ```bash
-cd backend && dotnet test          # testy automatyczne backendu
+cd backend && dotnet test          # testy jednostkowe i integracyjne backendu (ok. 20 s)
 cd frontend && npm run lint        # analiza statyczna frontendu
 cd frontend && npm run build       # kompilacja TypeScript + build produkcyjny (do backend/.../wwwroot)
 ```
+
+Testy integracyjne uruchamiają aplikację w pamięci na prawdziwym PostgreSQL w kontenerze (Testcontainers),
+dlatego **wymagają działającego Dockera**. Każde uruchomienie dostaje własną, tymczasową bazę – baza deweloperska
+nie jest używana. Plik `backend/global.json` włącza nową platformę testową .NET (Microsoft.Testing.Platform),
+wymaganą przez xUnit v3 w `dotnet test` na .NET 10.
 
 ### Migracje bazy danych
 
@@ -107,6 +112,8 @@ dotnet tool install --global dotnet-ef            # jednorazowo
 dotnet ef migrations add NazwaZmiany -p src/Onboarding.Api -o Data/Migrations
 cd .. && ./db/generate-schema.sh                  # aktualizacja skryptu db/schema.sql
 ```
+
+Test `SchemaScriptTests` w `dotnet test` przypomni o aktualizacji `db/schema.sql`, jeśli zostanie pominięta.
 
 ---
 
@@ -134,3 +141,5 @@ Aplikacja uruchomiona na tak przygotowanej bazie rozpozna zastosowane migracje i
 | `dotnet run` nie łączy się z bazą | Sprawdź, czy działa kontener bazy: `docker compose ps`; port w `appsettings.Development.json` musi zgadzać się z `POSTGRES_PORT`. |
 | W logu przy pierwszym starcie widać błąd zapytania o `__EFMigrationsHistory` | To normalne przy pustej bazie – EF Core sprawdza historię migracji, zanim utworzy tabelę. Kolejne wpisy w logu potwierdzają zastosowanie migracji. |
 | Po zmianie kodu frontendu kontener pokazuje starą wersję | Przebuduj obraz: `docker compose up -d --build`. |
+| `dotnet test` kończy się błędem połączenia z Dockerem | Testy integracyjne wymagają uruchomionego Dockera (Docker Desktop). |
+| `dotnet test`: „Testing with VSTest target is no longer supported” | Uruchamiaj testy z katalogu `backend/` (tam jest `global.json` włączający Microsoft.Testing.Platform). |

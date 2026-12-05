@@ -9,12 +9,14 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { usePageTitle } from '@/hooks/use-page-title'
 
 export function ModuleViewPage() {
   const params = useParams()
   const courseId = Number(params.courseId)
   const moduleId = Number(params.moduleId)
   const module = useMyModule(moduleId)
+  usePageTitle(module.data?.title)
   const complete = useCompleteModule()
   const navigate = useNavigate()
 

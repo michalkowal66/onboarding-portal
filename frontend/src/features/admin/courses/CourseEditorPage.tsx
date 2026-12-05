@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { forms, plural } from '@/lib/plural'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { ModulesTab } from './ModulesTab'
 import { QuestionsTab } from './QuestionsTab'
 import { SettingsTab } from './SettingsTab'
@@ -20,6 +21,7 @@ type Tab = (typeof tabs)[number]
 export function CourseEditorPage() {
   const courseId = Number(useParams().courseId)
   const course = useCourse(courseId)
+  usePageTitle(course.data?.course.title)
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('zakladka') as Tab | null
   const tab: Tab = tabParam && tabs.includes(tabParam) ? tabParam : 'moduly'

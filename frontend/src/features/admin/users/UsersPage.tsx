@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { formatDate } from '@/lib/format'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { AssignCoursesDialog } from './AssignCoursesDialog'
 import { ResetPasswordDialog } from './ResetPasswordDialog'
 import { UserAttemptsDialog } from './UserAttemptsDialog'
@@ -30,6 +31,7 @@ const roleFilterItems = [
 ]
 
 export function UsersPage() {
+  usePageTitle('Użytkownicy')
   const { data: me } = useMe()
   const [search, setSearch] = useState('')
   const [role, setRole] = useState<RoleFilter>('all')

@@ -9,9 +9,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatPercent } from '@/features/learner/courseStatus'
 import { cn } from '@/lib/utils'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { StatusBar } from './StatusBar'
 
 export function ReportsPage() {
+  usePageTitle('Raporty')
   const report = useCoursesReport()
   const totals = report.data?.reduce(
     (acc, c) => ({

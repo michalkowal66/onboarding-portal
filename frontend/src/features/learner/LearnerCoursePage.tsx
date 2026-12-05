@@ -12,6 +12,7 @@ import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { forms, plural } from '@/lib/plural'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { CertificateButton } from './CertificateButton'
 import { CourseProgress } from './CourseProgress'
 import { CourseStatusBadge } from './CourseStatusBadge'
@@ -20,6 +21,7 @@ import { formatPercent } from './courseStatus'
 export function LearnerCoursePage() {
   const courseId = Number(useParams().courseId)
   const detail = useMyCourse(courseId)
+  usePageTitle(detail.data?.course.title)
 
   if (detail.error instanceof ApiError && detail.error.status === 404) return <NotFoundPage />
 

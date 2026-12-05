@@ -1,22 +1,21 @@
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
-import { CourseEditorPage } from '@/features/admin/courses/CourseEditorPage'
-import { CoursesPage } from '@/features/admin/courses/CoursesPage'
-import { ModuleEditorPage } from '@/features/admin/courses/ModuleEditorPage'
-import { CourseReportPage } from '@/features/admin/reports/CourseReportPage'
-import { ReportsPage } from '@/features/admin/reports/ReportsPage'
-import { UsersPage } from '@/features/admin/users/UsersPage'
 import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage'
 import { HomeRedirect, RequireAuth, RequireRole } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
-import { HistoryPage } from '@/features/learner/HistoryPage'
-import { LearnerCoursePage } from '@/features/learner/LearnerCoursePage'
-import { ModuleViewPage } from '@/features/learner/ModuleViewPage'
-import { MyCoursesPage } from '@/features/learner/MyCoursesPage'
-import { ResultPage } from '@/features/learner/test/ResultPage'
-import { TestPage } from '@/features/learner/test/TestPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RouteErrorPage } from '@/pages/RouteErrorPage'
+
+/**
+ * Strony kursanta i panelu administratora ładowane są na żądanie (osobne paczki JS) –
+ * kursant nie pobiera kodu panelu administracyjnego, a pierwsze wczytanie jest szybsze.
+ */
+const page = <T extends Record<string, React.ComponentType>>(load: () => Promise<T>, name: keyof T) => async () => ({
+  Component: (await load())[name],
+})
+
+const learner = () => import('@/features/learner')
+const admin = () => import('@/features/admin')
 
 export const router = createBrowserRouter([
   {
@@ -34,23 +33,23 @@ export const router = createBrowserRouter([
               {
                 element: <RequireRole role="Learner" />,
                 children: [
-                  { path: '/moje-kursy', element: <MyCoursesPage /> },
-                  { path: '/kursy/:courseId', element: <LearnerCoursePage /> },
-                  { path: '/kursy/:courseId/moduly/:moduleId', element: <ModuleViewPage /> },
-                  { path: '/testy/:attemptId', element: <TestPage /> },
-                  { path: '/podejscia/:attemptId/wynik', element: <ResultPage /> },
-                  { path: '/historia', element: <HistoryPage /> },
+                  { path: '/moje-kursy', lazy: page(learner, 'MyCoursesPage') },
+                  { path: '/kursy/:courseId', lazy: page(learner, 'LearnerCoursePage') },
+                  { path: '/kursy/:courseId/moduly/:moduleId', lazy: page(learner, 'ModuleViewPage') },
+                  { path: '/testy/:attemptId', lazy: page(learner, 'TestPage') },
+                  { path: '/podejscia/:attemptId/wynik', lazy: page(learner, 'ResultPage') },
+                  { path: '/historia', lazy: page(learner, 'HistoryPage') },
                 ],
               },
               {
                 element: <RequireRole role="Admin" />,
                 children: [
-                  { path: '/admin/uzytkownicy', element: <UsersPage /> },
-                  { path: '/admin/kursy', element: <CoursesPage /> },
-                  { path: '/admin/kursy/:courseId', element: <CourseEditorPage /> },
-                  { path: '/admin/kursy/:courseId/moduly/:moduleId', element: <ModuleEditorPage /> },
-                  { path: '/admin/raporty', element: <ReportsPage /> },
-                  { path: '/admin/raporty/:courseId', element: <CourseReportPage /> },
+                  { path: '/admin/uzytkownicy', lazy: page(admin, 'UsersPage') },
+                  { path: '/admin/kursy', lazy: page(admin, 'CoursesPage') },
+                  { path: '/admin/kursy/:courseId', lazy: page(admin, 'CourseEditorPage') },
+                  { path: '/admin/kursy/:courseId/moduly/:moduleId', lazy: page(admin, 'ModuleEditorPage') },
+                  { path: '/admin/raporty', lazy: page(admin, 'ReportsPage') },
+                  { path: '/admin/raporty/:courseId', lazy: page(admin, 'CourseReportPage') },
                 ],
               },
             ],
