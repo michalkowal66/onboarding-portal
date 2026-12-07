@@ -40,13 +40,13 @@ INSERT INTO users (id, email, password_hash, first_name, last_name, role, is_act
 -- Kursy
 -- -------------------------------------------------------------------------------------
 INSERT INTO courses (id, title, description, pass_threshold_percent, time_limit_minutes, shuffle_questions, shuffle_answers, is_published, created_at) VALUES
-(1, 'Podstawy organizacji pracy',
+(1, 'Podstawy organizacji',
     'Jak działa firma: struktura, czas pracy, nieobecności i narzędzia, z których korzystamy na co dzień.',
     80, 15, true, true, true, now() - interval '30 days'),
-(2, 'Zasady bezpiecznej pracy (BHP)',
+(2, 'Zasady bezpiecznej pracy',
     'Obowiązkowe szkolenie wstępne BHP: obowiązki pracownika, ochrona przeciwpożarowa i pierwsza pomoc.',
     80, 20, true, true, true, now() - interval '30 days'),
-(3, 'Ochrona danych osobowych (RODO)',
+(3, 'Ochrona danych osobowych',
     'Czym są dane osobowe, jak je bezpiecznie przetwarzać i co robić w razie naruszenia.',
     80, 20, true, true, true, now() - interval '30 days');
 
@@ -228,7 +228,7 @@ $md$);
 UPDATE modules SET content_markdown = btrim(content_markdown, E'\n');
 
 -- -------------------------------------------------------------------------------------
--- Pytania – kurs 1: Podstawy organizacji pracy
+-- Pytania – kurs 1: Podstawy organizacji
 -- -------------------------------------------------------------------------------------
 INSERT INTO questions (id, course_id, "order", text, type, is_archived) VALUES
 (1,  1, 1,  'Kto jest Twoją pierwszą osobą kontaktową w razie wątpliwości dotyczących pracy?', 'SingleChoice', false),
@@ -279,7 +279,7 @@ INSERT INTO answer_options (question_id, "order", text, is_correct) VALUES
 (10, 3, 'Czas spędzony na hobby', false);
 
 -- -------------------------------------------------------------------------------------
--- Pytania – kurs 2: Zasady bezpiecznej pracy (BHP)
+-- Pytania – kurs 2: Zasady bezpiecznej pracy
 -- -------------------------------------------------------------------------------------
 INSERT INTO questions (id, course_id, "order", text, type, is_archived) VALUES
 (11, 2, 1,  'Pod jaki numer dzwonisz, aby wezwać pomoc w razie pożaru lub wypadku?', 'SingleChoice', false),
@@ -330,7 +330,7 @@ INSERT INTO answer_options (question_id, "order", text, is_correct) VALUES
 (20, 4, 'Tylko papieru', false);
 
 -- -------------------------------------------------------------------------------------
--- Pytania – kurs 3: Ochrona danych osobowych (RODO)
+-- Pytania – kurs 3: Ochrona danych osobowych
 -- -------------------------------------------------------------------------------------
 INSERT INTO questions (id, course_id, "order", text, type, is_archived) VALUES
 (21, 3, 1,  'Kto jest administratorem danych osobowych pracowników?', 'SingleChoice', false),

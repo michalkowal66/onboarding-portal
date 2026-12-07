@@ -79,7 +79,7 @@ repo/
 
 | Warstwa | Technologie |
 |---|---|
-| Backend | .NET 10 (LTS), ASP.NET Core, FastEndpoints, FluentValidation, EF Core 10 + Npgsql, QuestPDF |
+| Backend | .NET 10 (LTS), ASP.NET Core, FastEndpoints, FluentValidation, EF Core 10 + Npgsql, PDFsharp |
 | Baza danych | PostgreSQL 17 |
 | Frontend | React 19, TypeScript, Vite, React Router 7, TanStack Query, React Hook Form, Zod 4, shadcn/ui (Tailwind CSS 4) |
 | Testy | xUnit v3, FastEndpoints.Testing (WebApplicationFactory), Testcontainers (PostgreSQL) |
@@ -90,6 +90,9 @@ Najważniejsze decyzje projektowe:
   porównywany jest w arytmetyce całkowitej (`poprawne × 100 ≥ próg × wszystkie`), bez błędów zaokrągleń.
 - **Uprawnienia sprawdza serwer.** Kursant ma dostęp wyłącznie do swoich kursów, podejść i zaświadczeń –
   próba odczytu cudzego zasobu kończy się 404, a zaświadczenia dla niezaliczonego testu – 403.
+- **Próg 80% jest nieprzekraczalny.** Kurs może wymagać wyższego wyniku, ale nie niższego – pilnuje tego walidacja
+  formularza, walidacja API, ograniczenie `CHECK` w bazie, a endpoint zaświadczenia dodatkowo sprawdza bezwzględne
+  minimum 80% niezależnie od zapisanych danych.
 - **Historia jest nienaruszalna.** Pytania użyte w podejściach są wersjonowane (archiwizacja zamiast edycji),
   a próg zaliczenia zapisywany jest w podejściu w chwili startu.
 - Sesja oparta na ciasteczku HttpOnly (SameSite=Strict); hasła haszowane PBKDF2.
@@ -127,7 +130,8 @@ Plik `.env` jest ignorowany przez git – nie commituj prawdziwych haseł.
 
 ## Licencje
 
-Wszystkie użyte biblioteki są darmowe i mają jawny kod źródłowy. Zaświadczenia PDF generuje
-[QuestPDF](https://www.questpdf.com/) na licencji Community (bezpłatna dla osób prywatnych, projektów edukacyjnych
-i firm z przychodem < 1 mln USD; licencja nie jest zatwierdzona przez OSI). Alternatywą na licencji MIT jest
-PDFsharp/MigraDoc.
+Wszystkie użyte biblioteki i narzędzia są darmowe i mają otwarty kod źródłowy (licencje MIT, Apache 2.0, BSD,
+PostgreSQL). Zaświadczenia PDF generuje [PDFsharp](https://www.pdfsharp.com/) w wersji **6.2.4 – ostatniej na
+licencji MIT** (od wersji 6.5 biblioteka jest objęta licencją AGPL-3.0, dlatego wersja jest przypięta). Font Lato
+osadzony w zaświadczeniach jest udostępniany na licencji SIL Open Font License 1.1
+(`backend/src/Onboarding.Api/Assets/Fonts/OFL.txt`).

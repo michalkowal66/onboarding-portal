@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 using Onboarding.Api.Common;
 using Onboarding.Api.Data;
+using Onboarding.Api.Domain;
 using Onboarding.Api.Services;
 
 namespace Onboarding.Api.Features.Certificates;
@@ -44,6 +45,8 @@ public class CertificateEndpoint(AppDbContext db) : Endpoint<CertificateRequest>
                 a.SubmittedAt,
                 a.ScorePercent,
                 a.PassThresholdPercent,
+                a.CorrectCount,
+                a.TotalCount,
                 a.User.FirstName,
                 a.User.LastName,
                 CourseTitle = a.Course.Title,
@@ -57,9 +60,11 @@ public class CertificateEndpoint(AppDbContext db) : Endpoint<CertificateRequest>
             return;
         }
 
-        if (attempt.SubmittedAt is null || !attempt.Passed)
+        // Dodatkowe, bezwzględne zabezpieczenie: wynik co najmniej 80% niezależnie od progu zapisanego w kursie.
+        var meetsAbsoluteMinimum = attempt.CorrectCount * 100 >= Course.MinPassThresholdPercent * attempt.TotalCount;
+        if (attempt.SubmittedAt is null || !attempt.Passed || attempt.TotalCount == 0 || !meetsAbsoluteMinimum)
             ThrowError(
-                $"Zaświadczenie jest dostępne tylko po zaliczeniu testu (wynik co najmniej {attempt.PassThresholdPercent}%).",
+                $"Zaświadczenie jest dostępne tylko po zaliczeniu testu (wynik co najmniej {Math.Max(attempt.PassThresholdPercent, Course.MinPassThresholdPercent)}%).",
                 StatusCodes.Status403Forbidden);
 
         var pdf = new CertificateDocument(new CertificateData(

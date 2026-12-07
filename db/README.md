@@ -28,7 +28,7 @@ a w środowisku Development wczytuje `seed.sql` do pustej bazy (`Database:SeedDe
 | E-mail | Hasło | Rola | Stan |
 |---|---|---|---|
 | `admin@firma.pl` | `Admin123!` | administrator | – |
-| `jan.kowalski@firma.pl` | `Kursant123!` | kursant | kurs „Podstawy organizacji pracy” zaliczony (70% → 90%), BHP w trakcie |
+| `jan.kowalski@firma.pl` | `Kursant123!` | kursant | kurs „Podstawy organizacji” zaliczony (70% → 90%), BHP w trakcie |
 | `anna.nowak@firma.pl` | `Kursant123!` | kursant | RODO – test niezaliczony (60%), może podejść ponownie |
 | `piotr.wisniewski@firma.pl` | `Kursant123!` | kursant | nowy pracownik, 3 przypisane kursy |
 

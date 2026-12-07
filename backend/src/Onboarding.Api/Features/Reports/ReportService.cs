@@ -36,6 +36,8 @@ public record LearnerReportRowDto(
     DateTime? LastAttemptAt,
     DateTime? PassedAt,
     Guid? PassedAttemptId,
+    /// <summary>Rozpoczęty, jeszcze niewysłany test (np. porzucony w kursie bez limitu czasu).</summary>
+    DateTime? OpenAttemptStartedAt,
     DateTime AssignedAt);
 
 public record CourseReportDto(CourseReportSummaryDto Summary, List<LearnerReportRowDto> Learners);
@@ -90,10 +92,10 @@ public static class ReportService
 
         var openAttempts = await db.TestAttempts
             .Where(a => courseIds.Contains(a.CourseId) && a.SubmittedAt == null)
-            .Select(a => new { a.UserId, a.CourseId })
-            .Distinct()
+            .GroupBy(a => new { a.UserId, a.CourseId })
+            .Select(g => new { g.Key.UserId, g.Key.CourseId, StartedAt = g.Max(a => a.StartedAt) })
             .ToListAsync(ct);
-        var open = openAttempts.Select(a => (a.UserId, a.CourseId)).ToHashSet();
+        var open = openAttempts.ToDictionary(a => (a.UserId, a.CourseId), a => a.StartedAt);
 
         return courses.Select(course =>
         {
@@ -105,11 +107,12 @@ public static class ReportService
                     stats.TryGetValue(key, out var s);
                     var progress = new CourseProgress(
                         course.ModuleCount, completed.GetValueOrDefault(key), s?.Count ?? 0, s?.Best,
-                        s?.PassedAt is not null, open.Contains(key) ? Guid.Empty : null);
+                        s?.PassedAt is not null, open.ContainsKey(key) ? Guid.Empty : null);
                     return new LearnerReportRowDto(
                         a.UserId, a.FirstName, a.LastName, a.Email, a.IsActive, progress.Status, progress.ProgressPercent,
                         Math.Min(progress.CompletedModules, course.ModuleCount), course.ModuleCount, progress.AttemptCount,
-                        s?.Best, s?.Last, s?.PassedAt, s?.PassedId, a.AssignedAt);
+                        s?.Best, s?.Last, s?.PassedAt, s?.PassedId,
+                        open.TryGetValue(key, out var openStartedAt) ? openStartedAt : null, a.AssignedAt);
                 })
                 .OrderBy(r => r.LastName).ThenBy(r => r.FirstName)
                 .ToList();

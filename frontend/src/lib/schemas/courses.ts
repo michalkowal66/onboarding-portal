@@ -1,6 +1,8 @@
 import { z } from '@/lib/zod'
 
 export const MAX_TIME_LIMIT_MINUTES = 600
+/** Minimalny próg zaliczenia z karty zlecenia – kurs może wymagać więcej, ale nie mniej. */
+export const MIN_PASS_THRESHOLD_PERCENT = 80
 export const MIN_OPTIONS = 2
 export const MAX_OPTIONS = 10
 
@@ -12,8 +14,8 @@ export const courseSettingsSchema = z
     passThresholdPercent: z
       .number('Podaj liczbę.')
       .int('Podaj liczbę całkowitą.')
-      .min(1, 'Próg zaliczenia musi mieścić się w zakresie 1–100%.')
-      .max(100, 'Próg zaliczenia musi mieścić się w zakresie 1–100%.'),
+      .min(MIN_PASS_THRESHOLD_PERCENT, `Próg zaliczenia musi mieścić się w zakresie ${MIN_PASS_THRESHOLD_PERCENT}–100%.`)
+      .max(100, `Próg zaliczenia musi mieścić się w zakresie ${MIN_PASS_THRESHOLD_PERCENT}–100%.`),
     hasTimeLimit: z.boolean(),
     timeLimitMinutes: z.number('Podaj liczbę.').int('Podaj liczbę całkowitą.').nullable(),
     shuffleQuestions: z.boolean(),

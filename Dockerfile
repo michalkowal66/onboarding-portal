@@ -19,7 +19,7 @@ COPY backend/src/ backend/src/
 # seed.sql jest osadzany w aplikacji jako zasób
 COPY db/seed.sql db/seed.sql
 COPY --from=frontend /src/backend/src/Onboarding.Api/wwwroot backend/src/Onboarding.Api/wwwroot
-# Tylko biblioteki natywne dla Linuksa (QuestPDF/Skia) – mniejszy obraz
+# Publikacja dla linux-x64 (zależna od środowiska uruchomieniowego obrazu aspnet)
 RUN dotnet publish backend/src/Onboarding.Api/Onboarding.Api.csproj -c Release -r linux-x64 --self-contained false -o /app --no-restore
 
 # ---------- 3. Runtime ----------

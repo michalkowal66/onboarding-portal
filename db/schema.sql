@@ -298,3 +298,35 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261207203144_CourseMinimumPassThreshold') THEN
+    ALTER TABLE courses DROP CONSTRAINT ck_courses_threshold;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261207203144_CourseMinimumPassThreshold') THEN
+    UPDATE courses SET pass_threshold_percent = 80 WHERE pass_threshold_percent < 80;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261207203144_CourseMinimumPassThreshold') THEN
+    ALTER TABLE courses ADD CONSTRAINT ck_courses_threshold CHECK (pass_threshold_percent BETWEEN 80 AND 100);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "migration_id" = '20261207203144_CourseMinimumPassThreshold') THEN
+    INSERT INTO "__EFMigrationsHistory" (migration_id, product_version)
+    VALUES ('20261207203144_CourseMinimumPassThreshold', '10.0.16');
+    END IF;
+END $EF$;
+COMMIT;
+

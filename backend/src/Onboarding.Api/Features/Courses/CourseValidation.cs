@@ -1,4 +1,5 @@
 using FluentValidation;
+using Onboarding.Api.Domain;
 
 namespace Onboarding.Api.Features.Courses;
 
@@ -25,7 +26,8 @@ public static class CourseRules
         v.RuleFor(x => x.Description)
             .MaximumLength(2000).WithMessage("Opis może mieć maksymalnie 2000 znaków.");
         v.RuleFor(x => x.PassThresholdPercent)
-            .InclusiveBetween(1, 100).WithMessage("Próg zaliczenia musi mieścić się w zakresie 1–100%.");
+            .InclusiveBetween(Course.MinPassThresholdPercent, 100)
+            .WithMessage($"Próg zaliczenia musi mieścić się w zakresie {Course.MinPassThresholdPercent}–100%.");
         v.RuleFor(x => x.TimeLimitMinutes)
             .InclusiveBetween(1, MaxTimeLimitMinutes)
             .When(x => x.TimeLimitMinutes is not null)

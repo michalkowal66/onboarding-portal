@@ -25,7 +25,7 @@ public class CourseConfiguration : IEntityTypeConfiguration<Course>
         b.Property(x => x.Description).HasMaxLength(2000);
         b.ToTable(t =>
         {
-            t.HasCheckConstraint("ck_courses_threshold", "pass_threshold_percent BETWEEN 1 AND 100");
+            t.HasCheckConstraint("ck_courses_threshold", $"pass_threshold_percent BETWEEN {Course.MinPassThresholdPercent} AND 100");
             t.HasCheckConstraint("ck_courses_time_limit", "time_limit_minutes IS NULL OR time_limit_minutes > 0");
         });
     }

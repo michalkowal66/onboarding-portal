@@ -2,7 +2,11 @@ namespace Onboarding.Api.Domain;
 
 public class Course
 {
-    public const int DefaultPassThresholdPercent = 80;
+    /// <summary>
+    /// Minimalny próg zaliczenia wymagany przez kartę zlecenia – kurs może mieć próg wyższy, ale nigdy niższy.
+    /// </summary>
+    public const int MinPassThresholdPercent = 80;
+    public const int DefaultPassThresholdPercent = MinPassThresholdPercent;
 
     public int Id { get; set; }
     public required string Title { get; set; }

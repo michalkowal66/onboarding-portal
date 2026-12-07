@@ -20,12 +20,17 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
-    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+    <!-- 6.2.4 = ostatnia wersja na licencji MIT (od 6.5 AGPL-3.0) – nie aktualizować bez sprawdzenia licencji. -->
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+    <!-- Nadpisuje podatną zależność przechodnią PDFsharp 6.2.4 (Pkcs 8.0.1: GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7). -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Dane testowe – jeden plik dla skryptu bazy (produkt cząstkowy) i dla aplikacji w trybie Development. -->
     <EmbeddedResource Include="..\..\..\db\seed.sql" LogicalName="Onboarding.Api.Seed.seed.sql" />
+    <!-- Font zaświadczeń PDF (Lato, SIL OFL 1.1 – licencja w Assets/Fonts/OFL.txt). -->
+    <EmbeddedResource Include="Assets\Fonts\*.ttf" LogicalName="Onboarding.Api.Fonts.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

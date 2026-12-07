@@ -33,6 +33,7 @@ export type LearnerReportRow = {
   lastAttemptAt: string | null
   passedAt: string | null
   passedAttemptId: string | null
+  openAttemptStartedAt: string | null
   assignedAt: string
 }
 

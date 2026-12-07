@@ -143,6 +143,9 @@ export function CourseReportPage() {
                     </TableCell>
                     <TableCell>
                       <CourseStatusBadge status={l.status} />
+                      {l.openAttemptStartedAt && (
+                        <div className="mt-1 text-xs text-amber-700">test rozpoczęty {formatDateTime(l.openAttemptStartedAt)}</div>
+                      )}
                       {l.bestScorePercent !== null && (
                         <div className="mt-1 text-xs text-muted-foreground tabular-nums sm:hidden">
                           najlepszy wynik: {formatPercent(l.bestScorePercent)}

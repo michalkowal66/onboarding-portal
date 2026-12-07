@@ -188,7 +188,7 @@ namespace Onboarding.Api.Data.Migrations
 
                     b.ToTable("courses", null, t =>
                         {
-                            t.HasCheckConstraint("ck_courses_threshold", "pass_threshold_percent BETWEEN 1 AND 100");
+                            t.HasCheckConstraint("ck_courses_threshold", "pass_threshold_percent BETWEEN 80 AND 100");
 
                             t.HasCheckConstraint("ck_courses_time_limit", "time_limit_minutes IS NULL OR time_limit_minutes > 0");
                         });

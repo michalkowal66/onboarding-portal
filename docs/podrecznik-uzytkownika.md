@@ -109,7 +109,7 @@ pytania bez odpowiedzi liczą się jako błędne.
 
 Wynik pojawia się od razu po wysłaniu: procent poprawnych odpowiedzi liczony od **wszystkich pytań testu**,
 liczba poprawnych odpowiedzi i lista pytań z oznaczeniem poprawnie/błędnie. Test jest zaliczony przy wyniku
-**co najmniej 80%** (próg może być inny w danym kursie).
+**co najmniej 80%** (kurs może wymagać więcej, ale nigdy mniej).
 
 Po zaliczeniu kliknij **Pobierz zaświadczenie (PDF)**. Zaświadczenie zawiera imię i nazwisko, nazwę kursu,
 datę zaliczenia, wynik i numer zaświadczenia:
@@ -144,7 +144,7 @@ liczbą modułów, pytań i przypisanych osób. Kliknięcie karty otwiera edytor
 
 ![Nowy kurs](img/a02-nowy-kurs.png)
 
-**Nowy kurs** tworzy kurs jako szkic. Podaj nazwę, opis, próg zaliczenia (domyślnie 80%), opcjonalny limit czasu
+**Nowy kurs** tworzy kurs jako szkic. Podaj nazwę, opis, próg zaliczenia (od 80 do 100%, domyślnie 80%), opcjonalny limit czasu
 na test oraz czy pytania i odpowiedzi mają być losowane.
 
 ### 3.2. Moduły z materiałem
@@ -200,7 +200,8 @@ system zachowuje poprzednią wersję pytania w archiwum, a w teście pojawia si�
 
 ![Ustawienia kursu](img/a08-kurs-ustawienia.png)
 
-Zakładka **Ustawienia** pozwala zmienić nazwę, opis, próg zaliczenia, limit czasu i losowanie. Zmiany progu
+Zakładka **Ustawienia** pozwala zmienić nazwę, opis, próg zaliczenia (nie niższy niż 80% – zgodnie z zasadą, że
+zaświadczenie przysługuje od 80%), limit czasu i losowanie. Zmiany progu
 i limitu czasu dotyczą nowych podejść – rozpoczęte i zakończone podejścia zachowują warunki z chwili startu.
 
 Przycisk **Opublikuj** w nagłówku udostępnia kurs przypisanym kursantom. Kurs musi mieć co najmniej jeden moduł
@@ -249,8 +250,9 @@ wszystkich podejść. **Eksport CSV** zapisuje zestawienie do pliku otwieranego 
 ![Raport kursu](img/a15-raport-kursu.png)
 
 Kliknięcie nazwy kursu otwiera raport szczegółowy: status każdej przypisanej osoby, postęp, najlepszy wynik,
-liczba podejść, data zaliczenia oraz zaświadczenie. Filtr nad tabelą pozwala np. pokazać tylko osoby, które
-**jeszcze nie zaliczyły** kursu. Ten raport również można wyeksportować do CSV.
+liczba podejść, data zaliczenia oraz zaświadczenie. Jeżeli ktoś rozpoczął test i go nie wysłał, pod statusem widać
+„test rozpoczęty” z datą. Filtr nad tabelą pozwala np. pokazać tylko osoby, które **jeszcze nie zaliczyły** kursu.
+Ten raport również można wyeksportować do CSV.
 
 ---
 

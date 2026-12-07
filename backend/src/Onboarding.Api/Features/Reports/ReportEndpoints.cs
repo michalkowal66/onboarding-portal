@@ -115,10 +115,10 @@ public class CourseReportCsvEndpoint(AppDbContext db) : Endpoint<CourseReportReq
         }
 
         var csv = new Csv().Row("Nazwisko", "Imię", "E-mail", "Konto aktywne", "Status", "Postęp [%]", "Ukończone moduły",
-            "Liczba podejść", "Najlepszy wynik [%]", "Ostatnie podejście", "Data zaliczenia", "Przypisano");
+            "Liczba podejść", "Najlepszy wynik [%]", "Ostatnie podejście", "Data zaliczenia", "Rozpoczęty test (niewysłany)", "Przypisano");
         foreach (var r in report.Learners)
             csv.Row(r.LastName, r.FirstName, r.Email, r.IsActive, ReportLabels.Status(r.Status), r.ProgressPercent,
-                $"{r.CompletedModules}/{r.ModuleCount}", r.AttemptCount, r.BestScorePercent, r.LastAttemptAt, r.PassedAt, r.AssignedAt);
+                $"{r.CompletedModules}/{r.ModuleCount}", r.AttemptCount, r.BestScorePercent, r.LastAttemptAt, r.PassedAt, r.OpenAttemptStartedAt, r.AssignedAt);
 
         await ReportLabels.SendCsvAsync(HttpContext, csv.ToBytes(), $"raport-kurs-{report.Summary.CourseId}-{ReportLabels.Stamp()}.csv", ct);
     }

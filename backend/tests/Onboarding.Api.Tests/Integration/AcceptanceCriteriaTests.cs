@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using Onboarding.Api.Domain;
 using Onboarding.Api.Features.Attempts;
 using Onboarding.Api.Services;
@@ -45,6 +46,56 @@ public class AcceptanceCriteriaTests(ApiFixture app)
         var admin = await app.LoginAdminAsync();
 
         var response = await admin.GetAsync($"/api/attempts/{attempt.Id}/certificate");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(79)]
+    [InlineData(50)]
+    [InlineData(1)]
+    public async Task Course_pass_threshold_below_80_percent_is_rejected(int threshold)
+    {
+        var admin = await app.LoginAdminAsync();
+        var settings = new { title = "Kurs", description = "", passThresholdPercent = threshold, timeLimitMinutes = (int?)null, shuffleQuestions = true, shuffleAnswers = true };
+        var course = await app.CreateCourseAsync();
+
+        var create = await admin.PostAsJsonAsync("/api/admin/courses", settings);
+        var update = await admin.PutAsJsonAsync($"/api/admin/courses/{course.Id}", new
+        {
+            settings.title, settings.description, settings.passThresholdPercent, settings.timeLimitMinutes,
+            settings.shuffleQuestions, settings.shuffleAnswers, isPublished = true,
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, create.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, update.StatusCode);
+        Assert.Contains("80–100%", await update.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Database_rejects_pass_threshold_below_80_percent()
+    {
+        var course = await app.CreateCourseAsync();
+
+        var error = await Assert.ThrowsAsync<Microsoft.EntityFrameworkCore.DbUpdateException>(() => app.WithDbAsync(async db =>
+        {
+            (await db.Courses.FindAsync(course.Id))!.PassThresholdPercent = 60;
+            await db.SaveChangesAsync();
+        }));
+        Assert.Contains("ck_courses_threshold", error.InnerException!.Message);
+    }
+
+    [Fact]
+    public async Task Certificate_requires_80_percent_even_if_attempt_data_was_tampered_with()
+    {
+        var learner = await LearnerSession.CreateAsync(app, await app.CreateCourseAsync(questionCount: 5));
+        var attempt = await learner.PassThroughCourseAsync(correctCount: 3); // 60%
+
+        // obejście reguł z pominięciem API: podejście oznaczone jako zaliczone przy niższym progu
+        await app.WithDbAsync(db => db.TestAttempts.Where(a => a.Id == attempt.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Passed, true).SetProperty(a => a.PassThresholdPercent, 50)));
+
+        var response = await learner.Client.GetAsync($"/api/attempts/{attempt.Id}/certificate");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }

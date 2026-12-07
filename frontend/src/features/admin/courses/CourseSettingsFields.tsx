@@ -4,7 +4,7 @@ import { SwitchField } from '@/components/form/SwitchField'
 import { TextareaField } from '@/components/form/TextareaField'
 import { TextField } from '@/components/form/TextField'
 import { FieldGroup, FieldSeparator } from '@/components/ui/field'
-import type { CourseSettingsValues } from '@/lib/schemas/courses'
+import { type CourseSettingsValues, MIN_PASS_THRESHOLD_PERCENT } from '@/lib/schemas/courses'
 
 /** Pola ustawień kursu – wspólne dla dialogu tworzenia i zakładki „Ustawienia”. */
 export function CourseSettingsFields({ control }: { control: Control<CourseSettingsValues> }) {
@@ -19,9 +19,9 @@ export function CourseSettingsFields({ control }: { control: Control<CourseSetti
         name="passThresholdPercent"
         label="Próg zaliczenia"
         suffix="%"
-        min={1}
+        min={MIN_PASS_THRESHOLD_PERCENT}
         max={100}
-        description="Odsetek poprawnych odpowiedzi liczony od wszystkich pytań testu."
+        description={`Odsetek poprawnych odpowiedzi liczony od wszystkich pytań testu – co najmniej ${MIN_PASS_THRESHOLD_PERCENT}%.`}
       />
       <FieldSeparator />
       <SwitchField control={control} name="hasTimeLimit" label="Limit czasu na test" description="Po upływie czasu test zostanie automatycznie wysłany." />
