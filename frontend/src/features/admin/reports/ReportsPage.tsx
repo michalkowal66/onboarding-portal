@@ -1,13 +1,15 @@
-import { BarChart3Icon, DownloadIcon } from 'lucide-react'
+import { BarChart3Icon, DownloadIcon, SearchIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { type CourseReportSummary, coursesReportCsvUrl, useCoursesReport } from '@/api/reports'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatPercent } from '@/features/learner/courseStatus'
+import { useListParams } from '@/hooks/use-list-params'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { StatusBar } from './StatusBar'
@@ -15,6 +17,9 @@ import { StatusBar } from './StatusBar'
 export function ReportsPage() {
   usePageTitle('Raporty')
   const report = useCoursesReport()
+  const { values, update } = useListParams(['szukaj'] as const)
+  const term = values.szukaj.trim().toLocaleLowerCase('pl')
+  const visible = report.data?.filter((c) => !term || c.title.toLocaleLowerCase('pl').includes(term))
   const totals = report.data?.reduce(
     (acc, c) => ({
       assigned: acc.assigned + c.assignedCount,
@@ -58,6 +63,19 @@ export function ReportsPage() {
       )}
 
       {!!report.data?.length && (
+        <div className="relative mb-4">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Szukaj kursu…"
+            className="pl-8"
+            value={values.szukaj}
+            onChange={(e) => update({ szukaj: e.target.value })}
+            aria-label="Szukaj kursu w raporcie"
+          />
+        </div>
+      )}
+
+      {!!report.data?.length && (
         <div className="rounded-xl border">
           <Table>
             <TableHeader>
@@ -70,7 +88,14 @@ export function ReportsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {report.data.map((c) => (
+              {visible?.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                    Brak kursów spełniających kryteria wyszukiwania.
+                  </TableCell>
+                </TableRow>
+              )}
+              {visible?.map((c) => (
                 <CourseRow key={c.courseId} course={c} />
               ))}
             </TableBody>

@@ -8,7 +8,13 @@ import { RouterProvider } from 'react-router'
 import { queryClient } from '@/api/queryClient'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { reloadAfterChunkError } from '@/lib/chunk-reload'
 import { router } from '@/router'
+
+// Nie udało się pobrać pliku JS (np. po wdrożeniu nowej wersji) – przeładowanie zamiast błędu.
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadAfterChunkError()) event.preventDefault()
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

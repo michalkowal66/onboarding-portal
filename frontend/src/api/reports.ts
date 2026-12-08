@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { AttemptHistoryItem } from './attempts'
 import { api } from './client'
+import { DEFAULT_PAGE_SIZE, type PagedResult, toQueryString } from './paging'
 import type { CourseStatus } from './learning'
 
 export type CourseReportSummary = {
@@ -37,19 +38,29 @@ export type LearnerReportRow = {
   assignedAt: string
 }
 
-export type CourseReport = { summary: CourseReportSummary; learners: LearnerReportRow[] }
+export type LearnerFilter = 'All' | 'Pending' | 'Active' | CourseStatus
+export type CourseReportPage = { summary: CourseReportSummary; learners: PagedResult<LearnerReportRow> }
+export type CourseReportParams = { search?: string; filter?: LearnerFilter; page?: number }
 
 export const reportsKeys = {
   courses: ['admin', 'reports', 'courses'] as const,
-  course: (id: number) => ['admin', 'reports', 'courses', id] as const,
+  course: (id: number, params: CourseReportParams) => ['admin', 'reports', 'courses', id, params] as const,
   userAttempts: (userId: number) => ['admin', 'users', userId, 'attempts'] as const,
 }
 
 export const useCoursesReport = () =>
   useQuery({ queryKey: reportsKeys.courses, queryFn: () => api.get<CourseReportSummary[]>('/admin/reports/courses'), staleTime: 0 })
 
-export const useCourseReport = (id: number) =>
-  useQuery({ queryKey: reportsKeys.course(id), queryFn: () => api.get<CourseReport>(`/admin/reports/courses/${id}`), staleTime: 0 })
+export const useCourseReport = (id: number, params: CourseReportParams) =>
+  useQuery({
+    queryKey: reportsKeys.course(id, params),
+    queryFn: () =>
+      api.get<CourseReportPage>(
+        `/admin/reports/courses/${id}${toQueryString({ ...params, filter: params.filter === 'All' ? undefined : params.filter, pageSize: DEFAULT_PAGE_SIZE })}`,
+      ),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  })
 
 export const useUserAttempts = (userId: number | undefined) =>
   useQuery({

@@ -8,11 +8,13 @@ import { ApiError } from '@/api/client'
 import { type Attachment, useDeleteAttachment, useModule, useUpdateModule, useUploadAttachment } from '@/api/courses'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Markdown } from '@/components/Markdown'
+import { MarkdownCheatSheet } from '@/components/markdown/MarkdownCheatSheet'
+import { MarkdownToolbar } from '@/components/markdown/MarkdownToolbar'
 import { TextField } from '@/components/form/TextField'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
@@ -117,6 +119,10 @@ function ModuleForm({ moduleId, initial, attachments }: { moduleId: number; init
                 <FieldLabel htmlFor="contentMarkdown" className="sr-only">
                   Treść modułu
                 </FieldLabel>
+                <MarkdownToolbar
+                  textareaRef={textareaRef}
+                  onChange={(value) => form.setValue('contentMarkdown', value, { shouldDirty: true })}
+                />
                 <Textarea
                   id="contentMarkdown"
                   className="min-h-[50svh] font-mono text-sm"
@@ -127,10 +133,7 @@ function ModuleForm({ moduleId, initial, attachments }: { moduleId: number; init
                     textareaRef.current = el
                   }}
                 />
-                <FieldDescription>
-                  Składnia Markdown: <code># nagłówek</code>, <code>**pogrubienie**</code>, <code>- lista</code>, <code>[link](adres)</code>,
-                  tabele.
-                </FieldDescription>
+                <MarkdownCheatSheet />
                 <FieldError errors={[form.formState.errors.contentMarkdown]} />
               </Field>
             </TabsContent>

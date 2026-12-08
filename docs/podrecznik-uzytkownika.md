@@ -140,7 +140,8 @@ Menu administratora: **Kursy**, **Użytkownicy**, **Raporty**.
 ![Lista kursów](img/a01-kursy.png)
 
 Lista wszystkich kursów ze statusem (**Opublikowany** – widoczny dla kursantów, **Szkic** – w przygotowaniu),
-liczbą modułów, pytań i przypisanych osób. Kliknięcie karty otwiera edytor kursu.
+liczbą modułów, pytań i przypisanych osób. Wyszukiwarka nad listą przeszukuje nazwy i opisy kursów, a filtr pozwala
+pokazać tylko opublikowane kursy albo szkice. Kliknięcie karty otwiera edytor kursu.
 
 ![Nowy kurs](img/a02-nowy-kurs.png)
 
@@ -157,16 +158,15 @@ ołówek otwiera edytor, kosz usuwa moduł (razem z załącznikami i postępem k
 
 ![Edytor modułu](img/a04-edytor-modulu.png)
 
-Treść modułu pisze się w formacie **Markdown**:
+Treść modułu zapisuje się w formacie **Markdown**, ale znaczników nie trzeba znać – **pasek przycisków** nad polem
+wstawia je za Ciebie: nagłówek sekcji, pogrubienie, kursywę, listę punktowaną i numerowaną, odnośnik i tabelę.
+Przycisk działa na zaznaczonym tekście (np. pogrubia zaznaczone słowa) albo wstawia przykład w miejscu kursora –
+wystarczy go nadpisać.
 
-| Zapis | Efekt |
-|---|---|
-| `## Nagłówek` | nagłówek sekcji |
-| `**tekst**` | pogrubienie |
-| `- punkt` | lista punktowana |
-| `1. punkt` | lista numerowana |
-| `[opis](https://adres)` | odnośnik |
-| `\| A \| B \|` + `\|---\|---\|` | tabela |
+Pod polem znajduje się rozwijana **ściąga składni** – tabela „co wpisać → jak to wygląda” dla wszystkich
+obsługiwanych elementów:
+
+![Ściąga składni Markdown](img/a04b-sciaga-markdown.png)
 
 Zakładka **Podgląd** pokazuje treść tak, jak zobaczy ją kursant:
 
@@ -214,14 +214,17 @@ Można jedynie cofnąć jego publikację.
 
 ![Użytkownicy](img/a09-uzytkownicy.png)
 
-Lista kont z wyszukiwarką i filtrem roli. Status „Hasło tymczasowe” oznacza osobę, która jeszcze nie ustawiła
-własnego hasła.
+Lista kont z wyszukiwarką (imię, nazwisko lub e-mail) i filtrem roli. Lista jest podzielona na strony po 20 osób –
+przyciski **Poprzednia** / **Następna** pod tabelą. Wyszukiwanie, filtr i numer strony są zapisywane w adresie, więc
+po odświeżeniu strony lub powrocie z innej zakładki widok się nie zmienia. Status „Hasło tymczasowe” oznacza osobę,
+która jeszcze nie ustawiła własnego hasła.
 
 ![Nowy użytkownik](img/a10-nowy-uzytkownik.png)
 
 **Dodaj użytkownika** – podaj imię, nazwisko, e-mail i rolę. Hasło tymczasowe jest generowane automatycznie
-(przycisk z różdżką losuje nowe). Dla kursanta od razu **zaznacz kursy do przypisania**. Po zapisaniu hasło
-tymczasowe pojawi się w powiadomieniu – przekaż je pracownikowi.
+(przycisk z różdżką losuje nowe). Dla kursanta od razu **wybierz kursy do przypisania**: wpisz fragment nazwy kursu
+w polu „Przypisane kursy” i wybierz go z podpowiedzi – wybrane kursy pojawiają się jako znaczniki (× usuwa kurs
+z wyboru). Po zapisaniu hasło tymczasowe pojawi się w powiadomieniu – przekaż je pracownikowi.
 
 ![Menu akcji](img/a11-menu-akcji.png)
 
@@ -229,7 +232,8 @@ Menu **⋯** przy użytkowniku:
 
 - **Edytuj** – dane, rola, aktywność konta. Nieaktywny użytkownik nie może się zalogować (jest wylogowywany
   natychmiast). Nie można dezaktywować własnego konta ani odebrać sobie roli administratora.
-- **Przypisz kursy** – lista kursów do zaznaczenia (tylko kursanci). Odpięcie kursu nie usuwa historii wyników.
+- **Przypisz kursy** – przypisane kursy jako znaczniki; kolejne dodaje się przez wyszukanie nazwy, a × odpina kurs
+  (tylko kursanci). Odpięcie kursu nie usuwa historii wyników.
 
   ![Przypisywanie kursów](img/a12-przypisz-kursy.png)
 
@@ -245,14 +249,18 @@ Menu **⋯** przy użytkowniku:
 
 Podsumowanie wszystkich kursów: liczba przypisań, zaliczonych i oczekujących szkoleń, a dla każdego kursu
 rozkład statusów kursantów, **zdawalność** (odsetek przypisanych osób, które zaliczyły test) i **średni wynik**
-wszystkich podejść. **Eksport CSV** zapisuje zestawienie do pliku otwieranego w Excelu.
+wszystkich podejść. Wyszukiwarka nad tabelą zawęża listę kursów. **Eksport CSV** zapisuje zestawienie do pliku
+otwieranego w Excelu.
 
 ![Raport kursu](img/a15-raport-kursu.png)
 
 Kliknięcie nazwy kursu otwiera raport szczegółowy: status każdej przypisanej osoby, postęp, najlepszy wynik,
 liczba podejść, data zaliczenia oraz zaświadczenie. Jeżeli ktoś rozpoczął test i go nie wysłał, pod statusem widać
-„test rozpoczęty” z datą. Filtr nad tabelą pozwala np. pokazać tylko osoby, które **jeszcze nie zaliczyły** kursu.
-Ten raport również można wyeksportować do CSV.
+„test rozpoczęty” z datą. Kafelki w karcie „Status kursantów” pokazują liczbę i udział osób w każdym statusie –
+**kliknięcie kafelka** (np. „Nie rozpoczęło”) pokazuje w tabeli tylko te osoby, a ponowne kliknięcie zdejmuje filtr.
+Nad tabelą można też **wyszukać osobę** po imieniu, nazwisku lub e-mailu oraz **filtrować po
+statusie** (np. tylko osoby, które jeszcze nie zaliczyły kursu). Lista jest podzielona na strony po 20 osób, a liczniki
+i średnie w kafelkach zawsze dotyczą wszystkich przypisanych osób. **Eksport CSV** zawiera pełną listę.
 
 ---
 

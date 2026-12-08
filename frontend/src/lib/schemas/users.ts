@@ -30,7 +30,10 @@ const userBaseSchema = z.object({
   role: z.enum(['Admin', 'Learner']),
 })
 
-export const createUserSchema = userBaseSchema.extend({ password: passwordSchema, courseIds: z.array(z.number()) })
+export const createUserSchema = userBaseSchema.extend({
+  password: passwordSchema,
+  courses: z.array(z.object({ id: z.number(), title: z.string(), isPublished: z.boolean() })),
+})
 export type CreateUserValues = z.infer<typeof createUserSchema>
 
 export const updateUserSchema = userBaseSchema.extend({ isActive: z.boolean() })

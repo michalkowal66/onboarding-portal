@@ -6,7 +6,8 @@ import { type UserAssignment, useSetUserAssignments, useUserAssignments } from '
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { CourseChecklist } from './CourseChecklist'
+import type { CourseOption } from '@/api/courses'
+import { CoursePicker } from './CoursePicker'
 
 type Props = { user?: User; onOpenChange: (open: boolean) => void }
 
@@ -19,7 +20,7 @@ export function AssignCoursesDialog({ user, onOpenChange }: Props) {
         <DialogHeader>
           <DialogTitle>Przypisane kursy</DialogTitle>
           <DialogDescription>
-            {user?.firstName} {user?.lastName} zobaczy zaznaczone kursy po zalogowaniu. Odpięcie kursu nie usuwa historii wyników.
+            {user?.firstName} {user?.lastName} zobaczy przypisane kursy po zalogowaniu. Odpięcie kursu nie usuwa historii wyników.
           </DialogDescription>
         </DialogHeader>
         {user && assignments.data ? (
@@ -33,12 +34,14 @@ export function AssignCoursesDialog({ user, onOpenChange }: Props) {
 }
 
 function AssignForm({ userId, assignments, onDone }: { userId: number; assignments: UserAssignment[]; onDone: () => void }) {
-  const [selected, setSelected] = useState(() => assignments.filter((a) => a.assigned).map((a) => a.courseId))
+  const [selected, setSelected] = useState<CourseOption[]>(() =>
+    assignments.map((a) => ({ id: a.courseId, title: a.title, isPublished: a.isPublished })),
+  )
   const setAssignments = useSetUserAssignments()
 
   const save = () =>
     setAssignments.mutate(
-      { userId, courseIds: selected },
+      { userId, courseIds: selected.map((c) => c.id) },
       {
         onSuccess: () => {
           toast.success('Zapisano przypisania kursów.')
@@ -50,11 +53,10 @@ function AssignForm({ userId, assignments, onDone }: { userId: number; assignmen
 
   return (
     <>
-      <CourseChecklist
-        courses={assignments.map((a) => ({ id: a.courseId, title: a.title, isPublished: a.isPublished }))}
-        value={selected}
-        onChange={setSelected}
-      />
+      <div className="space-y-2">
+        <CoursePicker value={selected} onChange={setSelected} />
+        <p className="text-xs text-muted-foreground">Wpisz fragment nazwy kursu i wybierz go z listy. Kliknij × przy kursie, aby go odpiąć.</p>
+      </div>
       <DialogFooter>
         <Button variant="outline" onClick={onDone}>
           Anuluj

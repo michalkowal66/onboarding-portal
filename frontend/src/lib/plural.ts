@@ -9,6 +9,8 @@ export const forms = {
   attachment: ['załącznik', 'załączniki', 'załączników'],
   attempt: ['podejście', 'podejścia', 'podejść'],
   person: ['osoba', 'osoby', 'osób'],
+  user: ['użytkownik', 'użytkowników', 'użytkowników'],
+  result: ['wynik', 'wyniki', 'wyników'],
 } as const satisfies Record<string, PluralForms>
 
 /** „1 pytanie”, „3 pytania”, „5 pytań”. */

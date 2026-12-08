@@ -1,6 +1,7 @@
 using FastEndpoints;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
+using Onboarding.Api.Common;
 using Onboarding.Api.Data;
 using Onboarding.Api.Features.Attempts;
 using Onboarding.Api.Services;
@@ -53,20 +54,72 @@ public class CoursesReportEndpoint(AppDbContext db) : EndpointWithoutRequest<Lis
 
 public record CourseReportRequest(int Id);
 
-public class CourseReportEndpoint(AppDbContext db) : Endpoint<CourseReportRequest, CourseReportDto>
+/// <summary>Filtr wierszy raportu kursu: wszyscy, jeszcze nie zaliczyli albo konkretny status.</summary>
+public enum LearnerFilter
+{
+    All,
+    Pending,
+    /// <summary>W trakcie lub czeka na test – jak licznik „W trakcie” w podsumowaniu.</summary>
+    Active,
+    NotStarted,
+    InProgress,
+    ReadyForTest,
+    Failed,
+    Passed,
+}
+
+public class CourseReportPageRequest : PagedRequest
+{
+    public int Id { get; set; }
+    [QueryParam] public string? Search { get; set; }
+    [QueryParam] public LearnerFilter Filter { get; set; } = LearnerFilter.All;
+}
+
+public class CourseReportPageValidator : Validator<CourseReportPageRequest>
+{
+    public CourseReportPageValidator() => this.AddPagingRules();
+}
+
+/// <summary>Podsumowanie liczone ze wszystkich przypisanych osób; lista osób – filtrowana i stronicowana.</summary>
+public record CourseReportPageDto(CourseReportSummaryDto Summary, PagedResult<LearnerReportRowDto> Learners);
+
+public class CourseReportEndpoint(AppDbContext db) : Endpoint<CourseReportPageRequest, CourseReportPageDto>
 {
     public override void Configure()
     {
         Get("admin/reports/courses/{id}");
         Roles(Common.Roles.Admin);
-        Summary(s => s.Summary = "Raport kursu: status każdej przypisanej osoby");
+        Summary(s => s.Summary = "Raport kursu: status przypisanych osób (wyszukiwanie, filtr statusu, stronicowanie)");
     }
 
-    public override async Task HandleAsync(CourseReportRequest req, CancellationToken ct)
+    public override async Task HandleAsync(CourseReportPageRequest req, CancellationToken ct)
     {
         var report = (await ReportService.BuildAsync(db, req.Id, ct)).SingleOrDefault();
-        if (report is null) await Send.NotFoundAsync(ct);
-        else await Send.OkAsync(report, ct);
+        if (report is null)
+        {
+            await Send.NotFoundAsync(ct);
+            return;
+        }
+
+        IEnumerable<LearnerReportRowDto> rows = report.Learners;
+        if (!string.IsNullOrWhiteSpace(req.Search))
+        {
+            var term = req.Search.Trim();
+            rows = rows.Where(r =>
+                $"{r.FirstName} {r.LastName}".Contains(term, StringComparison.CurrentCultureIgnoreCase) ||
+                $"{r.LastName} {r.FirstName}".Contains(term, StringComparison.CurrentCultureIgnoreCase) ||
+                r.Email.Contains(term, StringComparison.OrdinalIgnoreCase));
+        }
+
+        rows = req.Filter switch
+        {
+            LearnerFilter.All => rows,
+            LearnerFilter.Pending => rows.Where(r => r.Status != CourseStatus.Passed),
+            LearnerFilter.Active => rows.Where(r => r.Status is CourseStatus.InProgress or CourseStatus.ReadyForTest),
+            _ => rows.Where(r => r.Status.ToString() == req.Filter.ToString()),
+        };
+
+        await Send.OkAsync(new CourseReportPageDto(report.Summary, rows.ToList().ToPaged(req)), ct);
     }
 }
 

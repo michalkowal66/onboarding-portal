@@ -1,5 +1,5 @@
 import { ChevronsUpDownIcon, GraduationCapIcon, KeyRoundIcon, LogOutIcon } from 'lucide-react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { useLogout, useMe } from '@/api/auth'
 import { roleLabels } from '@/api/types'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -41,6 +41,8 @@ export function AppLayout() {
         <main className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-8">
           <Outlet />
         </main>
+        {/* Nowa strona – przewinięcie na górę; „wstecz” – powrót do poprzedniej pozycji. */}
+        <ScrollRestoration />
       </SidebarInset>
     </SidebarProvider>
   )

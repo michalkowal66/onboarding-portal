@@ -1,9 +1,10 @@
 import { BookOpenCheckIcon, HistoryIcon, KeyRoundIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, SearchIcon, UsersIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMe } from '@/api/auth'
 import { type User, type UserRole, roleLabels } from '@/api/types'
 import { useUsers } from '@/api/users'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Pagination } from '@/components/Pagination'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,7 +18,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { useListParams } from '@/hooks/use-list-params'
 import { formatDate } from '@/lib/format'
+import { forms } from '@/lib/plural'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { AssignCoursesDialog } from './AssignCoursesDialog'
 import { ResetPasswordDialog } from './ResetPasswordDialog'
@@ -33,10 +36,17 @@ const roleFilterItems = [
 export function UsersPage() {
   usePageTitle('Użytkownicy')
   const { data: me } = useMe()
-  const [search, setSearch] = useState('')
-  const [role, setRole] = useState<RoleFilter>('all')
+  const { page, values, setPage, update } = useListParams(['szukaj', 'rola'] as const)
+  const role = (values.rola || 'all') as RoleFilter
+  const [search, setSearch] = useState(values.szukaj)
   const debouncedSearch = useDebouncedValue(search.trim())
-  const users = useUsers({ search: debouncedSearch || undefined, role: role === 'all' ? undefined : role })
+  useEffect(() => {
+    if (debouncedSearch !== values.szukaj) update({ szukaj: debouncedSearch })
+    // update zmienia adres – reagujemy tylko na zmianę wpisanej frazy
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch])
+  const users = useUsers({ search: values.szukaj || undefined, role: role === 'all' ? undefined : role, page })
+  const rows = users.data?.items
 
   const [formOpen, setFormOpen] = useState(false)
   const [editedUser, setEditedUser] = useState<User>()
@@ -77,7 +87,7 @@ export function UsersPage() {
             aria-label="Szukaj użytkowników"
           />
         </div>
-        <Select items={roleFilterItems} value={role} onValueChange={(v) => setRole((v ?? 'all') as RoleFilter)}>
+        <Select items={roleFilterItems} value={role} onValueChange={(v) => update({ rola: !v || v === 'all' ? '' : v })}>
           <SelectTrigger className="w-full sm:w-48" aria-label="Filtr roli">
             <SelectValue />
           </SelectTrigger>
@@ -123,7 +133,7 @@ export function UsersPage() {
               </TableRow>
             )}
 
-            {users.data?.length === 0 && (
+            {rows?.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
                   <UsersIcon className="mx-auto mb-2 size-6" />
@@ -132,7 +142,7 @@ export function UsersPage() {
               </TableRow>
             )}
 
-            {users.data?.map((user) => (
+            {rows?.map((user) => (
               <TableRow key={user.id} className={user.isActive ? undefined : 'text-muted-foreground'}>
                 <TableCell>
                   <div className="font-medium">
@@ -190,6 +200,15 @@ export function UsersPage() {
           </TableBody>
         </Table>
       </div>
+      {users.data && (
+        <Pagination
+          page={users.data.page}
+          totalPages={users.data.totalPages}
+          totalCount={users.data.totalCount}
+          onPageChange={setPage}
+          noun={forms.user}
+        />
+      )}
 
       <UserFormDialog open={formOpen} onOpenChange={setFormOpen} user={editedUser} currentUserId={me?.id} />
       <UserAttemptsDialog user={historyUser} onOpenChange={(open) => !open && setHistoryUser(undefined)} />

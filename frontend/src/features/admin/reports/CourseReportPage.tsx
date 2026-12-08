@@ -1,12 +1,14 @@
-import { ArrowLeftIcon, DownloadIcon, UsersIcon } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeftIcon, DownloadIcon, SearchIcon, UsersIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError } from '@/api/client'
 import type { CourseStatus } from '@/api/learning'
-import { courseReportCsvUrl, useCourseReport } from '@/api/reports'
+import { courseReportCsvUrl, type LearnerFilter, useCourseReport } from '@/api/reports'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { Pagination } from '@/components/Pagination'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -14,29 +16,38 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { CertificateButton } from '@/features/learner/CertificateButton'
 import { CourseStatusBadge } from '@/features/learner/CourseStatusBadge'
 import { courseStatusLabels, formatPercent } from '@/features/learner/courseStatus'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { useListParams } from '@/hooks/use-list-params'
 import { formatDate, formatDateTime } from '@/lib/format'
+import { forms } from '@/lib/plural'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { StatusBar } from './StatusBar'
+import { StatusTiles } from './StatusTiles'
 
-type Filter = 'all' | 'pending' | CourseStatus
-const filterItems: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'Wszyscy' },
-  { value: 'pending', label: 'Jeszcze nie zaliczyli' },
+const filterItems: { value: LearnerFilter; label: string }[] = [
+  { value: 'All', label: 'Wszyscy' },
+  { value: 'Pending', label: 'Jeszcze nie zaliczyli' },
+  { value: 'Active', label: 'W trakcie lub czeka na test' },
   ...(Object.entries(courseStatusLabels) as [CourseStatus, string][]).map(([value, label]) => ({ value, label })),
 ]
 
 export function CourseReportPage() {
   const courseId = Number(useParams().courseId)
-  const report = useCourseReport(courseId)
+  const { page, values, setPage, update } = useListParams(['szukaj', 'status'] as const)
+  const filter = (values.status || 'All') as LearnerFilter
+  const [search, setSearch] = useState(values.szukaj)
+  const debouncedSearch = useDebouncedValue(search.trim())
+  useEffect(() => {
+    if (debouncedSearch !== values.szukaj) update({ szukaj: debouncedSearch })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch])
+  const report = useCourseReport(courseId, { search: values.szukaj || undefined, filter, page })
   usePageTitle(report.data ? `Raport: ${report.data.summary.title}` : 'Raport kursu')
-  const [filter, setFilter] = useState<Filter>('all')
 
   if (report.error instanceof ApiError && report.error.status === 404) return <NotFoundPage />
 
-  const learners = report.data?.learners.filter((l) =>
-    filter === 'all' ? true : filter === 'pending' ? l.status !== 'Passed' : l.status === filter,
-  )
+  const learners = report.data?.learners.items
   const s = report.data?.summary
 
   return (
@@ -66,8 +77,9 @@ export function CourseReportPage() {
               <CardHeader>
                 <CardTitle className="text-sm font-medium">Status kursantów ({s.assignedCount})</CardTitle>
               </CardHeader>
-              <CardContent>
-                <StatusBar summary={s} />
+              <CardContent className="space-y-3">
+                <StatusBar summary={s} showLegend={false} />
+                <StatusTiles summary={s} filter={filter} onFilterChange={(f) => update({ status: f === 'All' ? '' : f })} />
               </CardContent>
             </Card>
             <Card size="sm">
@@ -91,8 +103,18 @@ export function CourseReportPage() {
             </Card>
           </div>
 
-          <div className="mb-3 flex justify-end">
-            <Select items={filterItems} value={filter} onValueChange={(v) => setFilter((v ?? 'all') as Filter)}>
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row">
+            <div className="relative flex-1">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Szukaj po imieniu, nazwisku lub e-mailu…"
+                className="pl-8"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label="Szukaj kursantów"
+              />
+            </div>
+            <Select items={filterItems} value={filter} onValueChange={(v) => update({ status: !v || v === 'All' ? '' : v })}>
               <SelectTrigger className="w-full sm:w-56" aria-label="Filtr statusu">
                 <SelectValue />
               </SelectTrigger>
@@ -177,6 +199,15 @@ export function CourseReportPage() {
               </TableBody>
             </Table>
           </div>
+          {report.data && (
+            <Pagination
+              page={report.data.learners.page}
+              totalPages={report.data.learners.totalPages}
+              totalCount={report.data.learners.totalCount}
+              onPageChange={setPage}
+              noun={forms.person}
+            />
+          )}
         </>
       )}
     </>

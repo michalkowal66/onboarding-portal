@@ -88,8 +88,18 @@ if (app.Configuration.GetValue<bool>("Database:SeedDemoData"))
 
 await AdminBootstrapper.EnsureAdminAsync(app.Services, app.Configuration, app.Logger);
 
+// Cache plików frontendu: pliki z hashem w nazwie (assets/*) – na stałe; index.html – zawsze aktualny,
+// żeby po wdrożeniu nowej wersji przeglądarka od razu pobrała nowe nazwy plików.
+var spaStaticFiles = new StaticFileOptions
+{
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl =
+        ctx.Context.Request.Path.StartsWithSegments("/assets")
+            ? "public, max-age=31536000, immutable"
+            : "no-cache",
+};
+
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(spaStaticFiles);
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -112,7 +122,7 @@ if (app.Environment.IsDevelopment())
 app.Map("/api/{**rest}", () => Results.NotFound());
 
 // SPA: wszystkie pozostałe ścieżki obsługuje React Router.
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", spaStaticFiles);
 
 app.Run();
 

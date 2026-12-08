@@ -1,8 +1,10 @@
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, FileTextIcon } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApiError } from '@/api/client'
-import { useCompleteModule, useMyModule } from '@/api/learning'
+import { myModuleQuery, useCompleteModule, useMyModule } from '@/api/learning'
 import { Markdown } from '@/components/Markdown'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -16,6 +18,16 @@ export function ModuleViewPage() {
   const courseId = Number(params.courseId)
   const moduleId = Number(params.moduleId)
   const module = useMyModule(moduleId)
+  const queryClient = useQueryClient()
+  // Przycisk zablokowany od kliknięcia aż do pokazania następnego modułu (po zmianie modułu blokada znika sama).
+  const [movingFromId, setMovingFromId] = useState<number | null>(null)
+  const moving = movingFromId === moduleId
+
+  // Przy ponownym czytaniu ukończonego modułu następny jest już odblokowany – pobieramy go w tle.
+  const nextModuleId = module.data?.completed ? module.data.nextModuleId : null
+  useEffect(() => {
+    if (nextModuleId) void queryClient.prefetchQuery(myModuleQuery(nextModuleId))
+  }, [nextModuleId, queryClient])
   usePageTitle(module.data?.title)
   const complete = useCompleteModule()
   const navigate = useNavigate()
@@ -40,9 +52,12 @@ export function ModuleViewPage() {
 
   const goNext = () =>
     complete.mutate(m.id, {
-      onSuccess: (result) => {
-        window.scrollTo({ top: 0 })
+      onSuccess: async (result) => {
         if (result.nextModuleId) {
+          // Następny moduł odblokowuje się dopiero teraz – pobieramy go przed przejściem, żeby od razu pokazać
+          // gotową treść. Przewinięcie na górę robi ScrollRestoration w tej samej klatce co zmiana treści.
+          setMovingFromId(moduleId)
+          await queryClient.prefetchQuery(myModuleQuery(result.nextModuleId))
           navigate(`/kursy/${courseId}/moduly/${result.nextModuleId}`)
         } else {
           if (result.allModulesCompleted) toast.success('Materiał ukończony! Możesz przystąpić do testu.')
@@ -111,7 +126,7 @@ export function ModuleViewPage() {
         ) : (
           <span />
         )}
-        <Button onClick={goNext} disabled={complete.isPending}>
+        <Button onClick={goNext} disabled={complete.isPending || moving}>
           {m.nextModuleId ? 'Przeczytane – dalej' : 'Zakończ materiał'}
           <ArrowRightIcon />
         </Button>

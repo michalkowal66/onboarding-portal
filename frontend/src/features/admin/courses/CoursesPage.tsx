@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { BookOpenIcon, FileQuestionIcon, LayersIcon, PlusIcon, UsersIcon } from 'lucide-react'
+import { BookOpenIcon, FileQuestionIcon, LayersIcon, PlusIcon, SearchIcon, UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
@@ -9,8 +9,11 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useListParams } from '@/hooks/use-list-params'
 import { applyApiErrors } from '@/lib/forms'
 import { type CourseSettingsValues, courseSettingsSchema } from '@/lib/schemas/courses'
 import { forms, plural } from '@/lib/plural'
@@ -18,10 +21,25 @@ import { usePageTitle } from '@/hooks/use-page-title'
 import { CourseSettingsFields } from './CourseSettingsFields'
 import { courseSettingsFieldNames, defaultCourseSettings, toCourseSettingsInput } from './courseSettings'
 
+type StatusFilter = 'all' | 'published' | 'draft'
+const statusItems: { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: 'Wszystkie kursy' },
+  { value: 'published', label: 'Opublikowane' },
+  { value: 'draft', label: 'Szkice' },
+]
+
 export function CoursesPage() {
   usePageTitle('Kursy')
   const courses = useCourses()
   const [createOpen, setCreateOpen] = useState(false)
+  const { values, update } = useListParams(['szukaj', 'status'] as const)
+  const status = (values.status || 'all') as StatusFilter
+  const term = values.szukaj.trim().toLocaleLowerCase('pl')
+  const visible = courses.data?.filter(
+    (c) =>
+      (status === 'all' || (status === 'published') === c.isPublished) &&
+      (!term || c.title.toLocaleLowerCase('pl').includes(term) || c.description.toLocaleLowerCase('pl').includes(term)),
+  )
 
   return (
     <>
@@ -35,6 +53,33 @@ export function CoursesPage() {
           </Button>
         }
       />
+
+      {!!courses.data?.length && (
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Szukaj kursu po nazwie lub opisie…"
+              className="pl-8"
+              value={values.szukaj}
+              onChange={(e) => update({ szukaj: e.target.value })}
+              aria-label="Szukaj kursów"
+            />
+          </div>
+          <Select items={statusItems} value={status} onValueChange={(v) => update({ status: !v || v === 'all' ? '' : v })}>
+            <SelectTrigger className="w-full sm:w-48" aria-label="Filtr statusu kursu">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {statusItems.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       {courses.isPending && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -56,8 +101,12 @@ export function CoursesPage() {
         </div>
       )}
 
+      {visible?.length === 0 && !!courses.data?.length && (
+        <p className="py-10 text-center text-sm text-muted-foreground">Brak kursów spełniających kryteria wyszukiwania.</p>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {courses.data?.map((course) => (
+        {visible?.map((course) => (
           <Link key={course.id} to={`/admin/kursy/${course.id}`} className="group rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
             <Card className="h-full transition-colors group-hover:border-foreground/20 group-hover:bg-muted/30">
               <CardHeader>

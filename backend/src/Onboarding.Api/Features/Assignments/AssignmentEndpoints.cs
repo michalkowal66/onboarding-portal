@@ -6,21 +6,16 @@ using Onboarding.Api.Domain;
 
 namespace Onboarding.Api.Features.Assignments;
 
-public record UserAssignmentDto(int CourseId, string Title, bool IsPublished, bool Assigned, DateTime? AssignedAt);
+public record UserAssignmentDto(int CourseId, string Title, bool IsPublished, DateTime AssignedAt);
 
 public static class AssignmentService
 {
+    /// <summary>Kursy przypisane użytkownikowi (tylko przypisane – lista nie rośnie z liczbą kursów w systemie).</summary>
     public static async Task<List<UserAssignmentDto>> GetForUserAsync(AppDbContext db, int userId, CancellationToken ct) =>
-        await db.Courses
-            .OrderBy(c => c.Title)
-            .Select(c => new
-            {
-                c.Id,
-                c.Title,
-                c.IsPublished,
-                Assignment = c.Assignments.Where(a => a.UserId == userId).Select(a => (DateTime?)a.AssignedAt).FirstOrDefault(),
-            })
-            .Select(x => new UserAssignmentDto(x.Id, x.Title, x.IsPublished, x.Assignment != null, x.Assignment))
+        await db.CourseAssignments
+            .Where(a => a.UserId == userId)
+            .OrderBy(a => a.Course.Title)
+            .Select(a => new UserAssignmentDto(a.CourseId, a.Course.Title, a.Course.IsPublished, a.AssignedAt))
             .ToListAsync(ct);
 
     /// <summary>
@@ -62,7 +57,7 @@ public class GetUserAssignmentsEndpoint(AppDbContext db) : Endpoint<UserIdReques
     {
         Get("admin/users/{id}/assignments");
         Roles(Common.Roles.Admin);
-        Summary(s => s.Summary = "Wszystkie kursy z informacją, czy są przypisane użytkownikowi");
+        Summary(s => s.Summary = "Kursy przypisane użytkownikowi");
     }
 
     public override async Task HandleAsync(UserIdRequest req, CancellationToken ct)

@@ -6,19 +6,24 @@ using Onboarding.Api.Domain;
 
 namespace Onboarding.Api.Features.Users;
 
-public class ListUsersRequest
+public class ListUsersRequest : PagedRequest
 {
     [QueryParam] public string? Search { get; set; }
     [QueryParam] public UserRole? Role { get; set; }
 }
 
-public class ListUsersEndpoint(AppDbContext db) : Endpoint<ListUsersRequest, List<UserDto>>
+public class ListUsersValidator : Validator<ListUsersRequest>
+{
+    public ListUsersValidator() => this.AddPagingRules();
+}
+
+public class ListUsersEndpoint(AppDbContext db) : Endpoint<ListUsersRequest, PagedResult<UserDto>>
 {
     public override void Configure()
     {
         Get("admin/users");
         Roles(Common.Roles.Admin);
-        Summary(s => s.Summary = "Lista użytkowników (admin)");
+        Summary(s => s.Summary = "Lista użytkowników z wyszukiwaniem i stronicowaniem (admin)");
     }
 
     public override async Task HandleAsync(ListUsersRequest req, CancellationToken ct)
@@ -30,18 +35,22 @@ public class ListUsersEndpoint(AppDbContext db) : Endpoint<ListUsersRequest, Lis
 
         if (!string.IsNullOrWhiteSpace(req.Search))
         {
-            var pattern = $"%{req.Search.Trim()}%";
+            var pattern = $"%{EscapeLike(req.Search.Trim())}%";
             query = query.Where(u =>
                 EF.Functions.ILike(u.Email, pattern) ||
-                EF.Functions.ILike(u.FirstName, pattern) ||
-                EF.Functions.ILike(u.LastName, pattern) ||
-                EF.Functions.ILike(u.FirstName + " " + u.LastName, pattern));
+                EF.Functions.ILike(u.FirstName + " " + u.LastName, pattern) ||
+                EF.Functions.ILike(u.LastName + " " + u.FirstName, pattern));
         }
 
-        var users = await query
-            .OrderBy(u => u.LastName).ThenBy(u => u.FirstName)
-            .ToListAsync(ct);
+        var page = await query
+            .OrderBy(u => u.LastName).ThenBy(u => u.FirstName).ThenBy(u => u.Id)
+            .Select(u => new UserDto(u.Id, u.Email, u.FirstName, u.LastName, u.Role, u.IsActive, u.MustChangePassword, u.CreatedAt))
+            .ToPagedAsync(req, ct);
 
-        await Send.OkAsync(users.Select(UserDto.From).ToList(), ct);
+        await Send.OkAsync(page, ct);
     }
+
+    /// <summary>Znaki % i _ wpisane przez użytkownika traktujemy dosłownie, a nie jako wzorzec.</summary>
+    internal static string EscapeLike(string value) =>
+        value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 }

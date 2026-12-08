@@ -25,7 +25,9 @@ export function LoginPage() {
     defaultValues: { email: '', password: '' },
   })
 
-  if (me && !login.isPending) return <Navigate to={homePathFor(me.role)} replace />
+  // Przekierowanie tylko gdy ktoś wszedł na stronę logowania, będąc już zalogowanym. Po zalogowaniu
+  // nawigację wykonuje onSuccess – podwójna nawigacja (np. na leniwie ładowaną stronę) gubiła stan formularzy.
+  if (me && login.isIdle) return <Navigate to={homePathFor(me.role)} replace />
 
   const onSubmit = form.handleSubmit((values) =>
     login.mutate(values, {

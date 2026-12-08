@@ -1,8 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
+import { DEFAULT_PAGE_SIZE, type PagedResult, toQueryString } from './paging'
 import type { User, UserRole } from './types'
 
-export type UserFilters = { search?: string; role?: UserRole }
+export type UserFilters = { search?: string; role?: UserRole; page?: number }
 export type CreateUserInput = Pick<User, 'email' | 'firstName' | 'lastName' | 'role'> & { password: string; courseIds: number[] }
 export type UpdateUserInput = Pick<User, 'id' | 'email' | 'firstName' | 'lastName' | 'role' | 'isActive'>
 
@@ -12,14 +13,12 @@ export const usersKeys = {
 }
 
 export function useUsers(filters: UserFilters) {
-  const params = new URLSearchParams()
-  if (filters.search) params.set('search', filters.search)
-  if (filters.role) params.set('role', filters.role)
-  const qs = params.toString()
-
   return useQuery({
     queryKey: usersKeys.list(filters),
-    queryFn: () => api.get<User[]>(`/admin/users${qs ? `?${qs}` : ''}`),
+    queryFn: () =>
+      api.get<PagedResult<User>>(
+        `/admin/users${toQueryString({ search: filters.search, role: filters.role, page: filters.page, pageSize: DEFAULT_PAGE_SIZE })}`,
+      ),
     placeholderData: keepPreviousData,
   })
 }
@@ -55,8 +54,7 @@ export type UserAssignment = {
   courseId: number
   title: string
   isPublished: boolean
-  assigned: boolean
-  assignedAt: string | null
+  assignedAt: string
 }
 
 export const assignmentsKey = (userId: number) => ['admin', 'assignments', userId] as const

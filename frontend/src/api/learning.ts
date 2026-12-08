@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Attachment } from './courses'
 import { api } from './client'
 
@@ -53,8 +53,11 @@ export const useMyCourses = () =>
 export const useMyCourse = (id: number) =>
   useQuery({ queryKey: learningKeys.course(id), queryFn: () => api.get<MyCourseDetail>(`/my/courses/${id}`) })
 
-export const useMyModule = (id: number) =>
-  useQuery({ queryKey: learningKeys.module(id), queryFn: () => api.get<MyModule>(`/my/modules/${id}`) })
+/** Wspólna definicja zapytania o moduł – używana także do pobrania następnego modułu z wyprzedzeniem. */
+export const myModuleQuery = (id: number) =>
+  queryOptions({ queryKey: learningKeys.module(id), queryFn: () => api.get<MyModule>(`/my/modules/${id}`) })
+
+export const useMyModule = (id: number) => useQuery(myModuleQuery(id))
 
 export function useCompleteModule() {
   const queryClient = useQueryClient()

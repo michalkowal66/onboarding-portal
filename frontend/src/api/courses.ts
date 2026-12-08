@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 
 export type QuestionType = 'SingleChoice' | 'MultipleChoice'
@@ -100,6 +100,18 @@ export function useDeleteCourse() {
     },
   })
 }
+
+/** Kurs w polu wyboru (np. przy przypisywaniu kursów). */
+export type CourseOption = { id: number; title: string; isPublished: boolean }
+
+/** Podpowiedzi kursów z serwera – wyszukiwanie po nazwie z limitem wyników. */
+export const useCourseLookup = (search: string) =>
+  useQuery({
+    queryKey: [...coursesKeys.all, 'lookup', search],
+    queryFn: () => api.get<CourseOption[]>(`/admin/courses/lookup?search=${encodeURIComponent(search)}`),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  })
 
 // ---------- Moduły ----------
 
