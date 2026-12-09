@@ -6,6 +6,7 @@ import type { CourseStatus } from '@/api/learning'
 import { courseReportCsvUrl, type LearnerFilter, useCourseReport } from '@/api/reports'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Pagination } from '@/components/Pagination'
+import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -19,7 +20,7 @@ import { courseStatusLabels, formatPercent } from '@/features/learner/courseStat
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useListParams } from '@/hooks/use-list-params'
 import { formatDate, formatDateTime } from '@/lib/format'
-import { forms } from '@/lib/plural'
+import { forms, plural } from '@/lib/plural'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { StatusBar } from './StatusBar'
@@ -30,6 +31,7 @@ const filterItems: { value: LearnerFilter; label: string }[] = [
   { value: 'Pending', label: 'Jeszcze nie zaliczyli' },
   { value: 'Active', label: 'W trakcie lub czeka na test' },
   ...(Object.entries(courseStatusLabels) as [CourseStatus, string][]).map(([value, label]) => ({ value, label })),
+  { value: 'Former', label: 'Wypisani z kursu' },
 ]
 
 export function CourseReportPage() {
@@ -63,7 +65,11 @@ export function CourseReportPage() {
         <>
           <PageHeader
             title={s.title}
-            description="Status szkolenia każdej przypisanej osoby."
+            description={
+              s.formerLearnerCount > 0
+                ? 'Status szkolenia każdej przypisanej osoby oraz historia podejść osób wypisanych z kursu.'
+                : 'Status szkolenia każdej przypisanej osoby.'
+            }
             actions={
               <a href={courseReportCsvUrl(courseId)} download className={buttonVariants({ variant: 'outline' })}>
                 <DownloadIcon />
@@ -98,7 +104,16 @@ export function CourseReportPage() {
                   Średni najlepszy wynik:{' '}
                   <strong className="tabular-nums">{s.averageBestScorePercent !== null ? formatPercent(s.averageBestScorePercent) : '—'}</strong>
                 </p>
-                <p className="text-muted-foreground">Podejść łącznie: {s.attemptCount}</p>
+                <p className="text-muted-foreground">
+                  Podejść łącznie: {s.attemptCount}
+                  {s.formerAttemptCount > 0 && (
+                    <>
+                      {' '}
+                      (w tym {plural(s.formerAttemptCount, forms.attempt)}{' '}
+                      {s.formerLearnerCount === 1 ? 'osoby wypisanej' : 'osób wypisanych'} z kursu)
+                    </>
+                  )}
+                </p>
               </CardContent>
             </Card>
           </div>
@@ -153,7 +168,7 @@ export function CourseReportPage() {
                   </TableRow>
                 )}
                 {learners?.map((l) => (
-                  <TableRow key={l.userId} className={l.isActive ? undefined : 'text-muted-foreground'}>
+                  <TableRow key={l.userId} className={l.isActive && l.isAssigned ? undefined : 'text-muted-foreground'}>
                     <TableCell className="whitespace-normal sm:whitespace-nowrap">
                       <div className="font-medium">
                         {l.lastName} {l.firstName}
@@ -165,6 +180,11 @@ export function CourseReportPage() {
                     </TableCell>
                     <TableCell>
                       <CourseStatusBadge status={l.status} />
+                      {!l.isAssigned && (
+                        <Badge variant="outline" className="mt-1 block w-fit text-muted-foreground" title="Kurs został odpięty – historia podejść pozostaje">
+                          Wypisany(-a) z kursu
+                        </Badge>
+                      )}
                       {l.openAttemptStartedAt && (
                         <div className="mt-1 text-xs text-amber-700">test rozpoczęty {formatDateTime(l.openAttemptStartedAt)}</div>
                       )}

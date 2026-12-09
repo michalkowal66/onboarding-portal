@@ -61,6 +61,8 @@ public enum LearnerFilter
     Pending,
     /// <summary>W trakcie lub czeka na test – jak licznik „W trakcie” w podsumowaniu.</summary>
     Active,
+    /// <summary>Osoby wypisane z kursu, które mają w nim historię podejść.</summary>
+    Former,
     NotStarted,
     InProgress,
     ReadyForTest,
@@ -111,12 +113,14 @@ public class CourseReportEndpoint(AppDbContext db) : Endpoint<CourseReportPageRe
                 r.Email.Contains(term, StringComparison.OrdinalIgnoreCase));
         }
 
+        // Filtry statusów dotyczą osób przypisanych – tak jak liczniki w podsumowaniu.
         rows = req.Filter switch
         {
             LearnerFilter.All => rows,
-            LearnerFilter.Pending => rows.Where(r => r.Status != CourseStatus.Passed),
-            LearnerFilter.Active => rows.Where(r => r.Status is CourseStatus.InProgress or CourseStatus.ReadyForTest),
-            _ => rows.Where(r => r.Status.ToString() == req.Filter.ToString()),
+            LearnerFilter.Former => rows.Where(r => !r.IsAssigned),
+            LearnerFilter.Pending => rows.Where(r => r.IsAssigned && r.Status != CourseStatus.Passed),
+            LearnerFilter.Active => rows.Where(r => r.IsAssigned && (r.Status is CourseStatus.InProgress or CourseStatus.ReadyForTest)),
+            _ => rows.Where(r => r.IsAssigned && r.Status.ToString() == req.Filter.ToString()),
         };
 
         await Send.OkAsync(new CourseReportPageDto(report.Summary, rows.ToList().ToPaged(req)), ct);
@@ -137,11 +141,13 @@ public class CoursesReportCsvEndpoint(AppDbContext db) : EndpointWithoutRequest
     public override async Task HandleAsync(CancellationToken ct)
     {
         var csv = new Csv().Row("Kurs", "Opublikowany", "Przypisanych", "Zaliczyło", "Nie zaliczyło", "W trakcie",
-            "Nie rozpoczęło", "Zdawalność [%]", "Liczba podejść", "Średni wynik [%]", "Średni najlepszy wynik [%]");
+            "Nie rozpoczęło", "Zdawalność [%]", "Liczba podejść", "Średni wynik [%]", "Średni najlepszy wynik [%]",
+            "Wypisani z historią podejść");
 
         foreach (var s in (await ReportService.BuildAsync(db, null, ct)).Select(r => r.Summary))
             csv.Row(s.Title, s.IsPublished, s.AssignedCount, s.PassedCount, s.FailedCount, s.InProgressCount,
-                s.NotStartedCount, s.PassRatePercent, s.AttemptCount, s.AverageScorePercent, s.AverageBestScorePercent);
+                s.NotStartedCount, s.PassRatePercent, s.AttemptCount, s.AverageScorePercent, s.AverageBestScorePercent,
+                s.FormerLearnerCount);
 
         await ReportLabels.SendCsvAsync(HttpContext, csv.ToBytes(), $"raport-kursy-{ReportLabels.Stamp()}.csv", ct);
     }
@@ -168,10 +174,12 @@ public class CourseReportCsvEndpoint(AppDbContext db) : Endpoint<CourseReportReq
         }
 
         var csv = new Csv().Row("Nazwisko", "Imię", "E-mail", "Konto aktywne", "Status", "Postęp [%]", "Ukończone moduły",
-            "Liczba podejść", "Najlepszy wynik [%]", "Ostatnie podejście", "Data zaliczenia", "Rozpoczęty test (niewysłany)", "Przypisano");
+            "Liczba podejść", "Najlepszy wynik [%]", "Ostatnie podejście", "Data zaliczenia", "Rozpoczęty test (niewysłany)",
+            "Przypisany do kursu", "Przypisano");
         foreach (var r in report.Learners)
             csv.Row(r.LastName, r.FirstName, r.Email, r.IsActive, ReportLabels.Status(r.Status), r.ProgressPercent,
-                $"{r.CompletedModules}/{r.ModuleCount}", r.AttemptCount, r.BestScorePercent, r.LastAttemptAt, r.PassedAt, r.OpenAttemptStartedAt, r.AssignedAt);
+                $"{r.CompletedModules}/{r.ModuleCount}", r.AttemptCount, r.BestScorePercent, r.LastAttemptAt, r.PassedAt, r.OpenAttemptStartedAt,
+                r.IsAssigned ? "tak" : "nie (wypisany z kursu)", r.AssignedAt);
 
         await ReportLabels.SendCsvAsync(HttpContext, csv.ToBytes(), $"raport-kurs-{report.Summary.CourseId}-{ReportLabels.Stamp()}.csv", ct);
     }

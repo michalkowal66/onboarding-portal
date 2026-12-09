@@ -258,7 +258,9 @@ Kliknięcie nazwy kursu otwiera raport szczegółowy: status każdej przypisanej
 liczba podejść, data zaliczenia oraz zaświadczenie. Jeżeli ktoś rozpoczął test i go nie wysłał, pod statusem widać
 „test rozpoczęty” z datą. Kafelki w karcie „Status kursantów” pokazują liczbę i udział osób w każdym statusie –
 **kliknięcie kafelka** (np. „Nie rozpoczęło”) pokazuje w tabeli tylko te osoby, a ponowne kliknięcie zdejmuje filtr.
-Nad tabelą można też **wyszukać osobę** po imieniu, nazwisku lub e-mailu oraz **filtrować po
+Osoby **wypisane z kursu**, które zdążyły do niego podejść, pozostają w tabeli z oznaczeniem „Wypisany(-a) z kursu” –
+ich podejścia wliczają się do liczby podejść i średniego wyniku, ale nie do kafelków statusów ani zdawalności
+(te dotyczą osób, które mają kurs do zrobienia). Nad tabelą można też **wyszukać osobę** po imieniu, nazwisku lub e-mailu oraz **filtrować po
 statusie** (np. tylko osoby, które jeszcze nie zaliczyły kursu). Lista jest podzielona na strony po 20 osób, a liczniki
 i średnie w kafelkach zawsze dotyczą wszystkich przypisanych osób. **Eksport CSV** zawiera pełną listę.
 

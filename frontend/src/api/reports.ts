@@ -17,6 +17,8 @@ export type CourseReportSummary = {
   averageScorePercent: number | null
   averageBestScorePercent: number | null
   passRatePercent: number
+  formerLearnerCount: number
+  formerAttemptCount: number
 }
 
 export type LearnerReportRow = {
@@ -35,10 +37,11 @@ export type LearnerReportRow = {
   passedAt: string | null
   passedAttemptId: string | null
   openAttemptStartedAt: string | null
-  assignedAt: string
+  isAssigned: boolean
+  assignedAt: string | null
 }
 
-export type LearnerFilter = 'All' | 'Pending' | 'Active' | CourseStatus
+export type LearnerFilter = 'All' | 'Pending' | 'Active' | 'Former' | CourseStatus
 export type CourseReportPage = { summary: CourseReportSummary; learners: PagedResult<LearnerReportRow> }
 export type CourseReportParams = { search?: string; filter?: LearnerFilter; page?: number }
 

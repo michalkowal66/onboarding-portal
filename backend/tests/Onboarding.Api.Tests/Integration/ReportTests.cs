@@ -112,4 +112,47 @@ public class ReportTests(ApiFixture app)
         Assert.Equal(course.Id, Assert.Single(found).Id);
         Assert.Single(limited);
     }
+
+    /// <summary>
+    /// Scenariusz zgłoszony przy odbiorze: kursant oblewa test, administrator wypisuje go z kursu.
+    /// Historia podejść musi pozostać widoczna w raporcie kursu, a sumy muszą się zgadzać.
+    /// </summary>
+    [Fact]
+    public async Task Unassigned_learner_with_attempts_stays_in_course_report()
+    {
+        var course = await app.CreateCourseAsync(questionCount: 5);
+        var stays = await LearnerSession.CreateAsync(app, course);
+        var leaves = await LearnerSession.CreateAsync(app, course);
+        await stays.PassThroughCourseAsync(correctCount: 5);   // 100%
+        await leaves.PassThroughCourseAsync(correctCount: 1);  // 20% – niezaliczony
+        var admin = await app.LoginAdminAsync();
+
+        (await admin.PutAsJsonAsync($"/api/admin/users/{leaves.User.Id}/assignments", new { courseIds = Array.Empty<int>() }))
+            .EnsureSuccessStatusCode();
+
+        async Task<CourseReportPageDto> Get(string query = "") =>
+            (await admin.GetFromJsonAsync<CourseReportPageDto>($"/api/admin/reports/courses/{course.Id}?{query}", ApiFixture.Json))!;
+        var report = await Get();
+        var former = report.Learners.Items.Single(r => r.UserId == leaves.User.Id);
+
+        // wiersz osoby wypisanej pozostaje, z historią
+        Assert.False(former.IsAssigned);
+        Assert.Null(former.AssignedAt);
+        Assert.Equal(1, former.AttemptCount);
+        Assert.Equal(CourseStatus.Failed, former.Status);
+
+        // suma podejść w tabeli = podejścia łącznie w podsumowaniu
+        Assert.Equal(report.Summary.AttemptCount, report.Learners.Items.Sum(r => r.AttemptCount));
+        Assert.Equal((1, 1), (report.Summary.FormerLearnerCount, report.Summary.FormerAttemptCount));
+        Assert.Equal(60m, report.Summary.AverageScorePercent); // (100 + 20) / 2 – wszystkie podejścia
+
+        // statusy i zdawalność – tylko osoby przypisane
+        Assert.Equal((1, 1, 0, 100), (report.Summary.AssignedCount, report.Summary.PassedCount, report.Summary.FailedCount, report.Summary.PassRatePercent));
+        Assert.Empty((await Get("filter=Failed")).Learners.Items);
+        Assert.Equal(leaves.User.Id, Assert.Single((await Get("filter=Former")).Learners.Items).UserId);
+
+        // CSV zawiera osobę wypisaną z oznaczeniem
+        var csv = await admin.GetStringAsync($"/api/admin/reports/courses/{course.Id}.csv");
+        Assert.Contains("nie (wypisany z kursu)", csv);
+    }
 }
